@@ -15,7 +15,7 @@ test('a tap arms a 3 s countdown that sends exactly the plan on the lens, once',
   assert.equal(glasses.commits().length, 0)
   await glasses.advance(200)
   assert.equal(glasses.commits().length, 1)
-  assert.deepEqual(JSON.parse(glasses.commits()[0].body), { planId: 'aaaaaaaaaaaa', freeAt: 5_000_000, chair: 'anna' })
+  assert.deepEqual(JSON.parse(glasses.commits()[0].body), { planId: 'aaaaaaaaaaaa', freeAt: 5_000_000, chair: 'anna', sure: false })
   glasses.shutdown()
 })
 
@@ -179,5 +179,23 @@ test('when the chair is uncertain, the first tap confirms who is in it and never
   await glasses.send(events.tap())
   await glasses.advance(3200)
   assert.equal(glasses.commits().length, 1)
+  glasses.shutdown()
+})
+
+test('a confirmed chair is sent with the change, then forgotten for the next delay', async () => {
+  const preview = path =>
+    path.includes('sure=1') ? { json: PREVIEW({ lens: 'CONFIRMED' }) } : { json: PREVIEW({ canSend: false, confirmChair: true, lens: 'ANNA?' }) }
+  const glasses = await boot({ route: server({ '/preview': (_body, path) => preview(path) }) })
+  await glasses.advance(800)
+  await glasses.send(events.tap())
+  await glasses.advance(800)
+  await glasses.send(events.tap())
+  await glasses.advance(3200)
+  assert.equal(JSON.parse(glasses.commits()[0].body).sure, true)
+  await glasses.advance(1000)
+  await glasses.send(events.menu(2))
+  await glasses.advance(1000)
+  const last = glasses.requests.filter(r => r.path.startsWith('/preview?')).at(-1)
+  assert.doesNotMatch(last.path, /sure=1/)
   glasses.shutdown()
 })

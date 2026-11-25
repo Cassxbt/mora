@@ -73,15 +73,24 @@ export class Mora {
 
   // The tap carries the plan id it approved. If the day changed since that preview,
   // nothing is written and the wearer gets the fresh preview instead.
-  async commit(now: number, approvedPlanId: string, freeAt: number, chairId: string | null): Promise<{ stale: Preview } | { op: Operation }> {
+  // `sure`: the wearer confirmed who is in the chair. The server checks this itself, so an
+  // uncertain chair can never be sent on, whatever the client does.
+  async commit(
+    now: number,
+    approvedPlanId: string,
+    freeAt: number,
+    chairId: string | null,
+    sure = false,
+  ): Promise<{ stale: Preview } | { op: Operation }> {
     const live = this.#journal.liveAttempt(approvedPlanId)
     if (live) return { op: live }
     const { day, events, closingAt } = await this.#today(now)
     const options = chairCandidates(day, now)
     const chair = options.find(a => a.id === chairId) ?? (chairId === null ? undefined : options[0])
     const result = plan(waiting(day, chair, now), notBefore(now, freeAt), { closingAt, bufferMs: this.#settings.bufferMin * 60_000 })
-    if (planId(result, chair, events) !== approvedPlanId || result.kind !== 'shift' || result.moves.length === 0) {
-      return { stale: await this.preview(now, { freeAt, chair: chairId ?? undefined }) }
+    const unconfirmed = !sure && options.filter(a => a.end <= now).length > 1
+    if (unconfirmed || planId(result, chair, events) !== approvedPlanId || result.kind !== 'shift' || result.moves.length === 0) {
+      return { stale: await this.preview(now, { freeAt, chair: chairId ?? undefined, sure }) }
     }
     const etags = new Map(events.map(e => [e.id, e.etag]))
     const delayMin = Math.round((result.moves[0].to.start - result.moves[0].from.start) / 60_000)

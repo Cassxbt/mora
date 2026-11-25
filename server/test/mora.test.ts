@@ -225,3 +225,18 @@ test('an exact time said within its own minute is not refused as passed', async 
   const preview = await mora.previewHeard(at('15:00') + 20_000, { freeAt: '15:00', exact: true })
   assert.notEqual(preview, null)
 })
+
+test('the server refuses to send an uncertain chair the wearer never confirmed', async () => {
+  const calendar = new FakeCalendar()
+  const journal = new Journal(':memory:')
+  calendar.add('Anna', at('10:00'), at('10:30'))
+  calendar.add('Ben', at('10:30'), at('10:45'))
+  calendar.add('Chloe', at('10:45'), at('11:15'))
+  const mora = new Mora(calendar, new Executor(journal, calendar, new FakeNotices()), journal, { utcOffsetMin: 60, closing: '19:00', bufferMin: 0 })
+  const sure = await mora.preview(at('10:50'), { chair: 'Anna', freeAt: at('11:00'), sure: true })
+  const unconfirmed = await mora.commit(at('10:50'), sure.planId, sure.freeAt, 'Anna')
+  assert.ok('stale' in unconfirmed)
+  assert.equal(calendar.moves, 0)
+  const confirmed = await mora.commit(at('10:50'), sure.planId, sure.freeAt, 'Anna', true)
+  assert.ok('op' in confirmed && confirmed.op.state === 'applied')
+})

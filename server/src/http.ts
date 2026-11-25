@@ -54,12 +54,12 @@ export function serve(
         return reply(res, 200, await mora.preview(now(), { freeAt: positive('freeAt'), late: positive('late'), chair: url.searchParams.get('chair') ?? undefined, sure: url.searchParams.get('sure') === '1' }))
       }
       if (req.method === 'POST' && url.pathname === '/commit') {
-        const body = (await readJson(req)) as { planId?: unknown; freeAt?: unknown; chair?: unknown } | null
+        const body = (await readJson(req)) as { planId?: unknown; freeAt?: unknown; chair?: unknown; sure?: unknown } | null
         if (typeof body !== 'object' || body === null) throw new BadRequest('body')
         if (typeof body.planId !== 'string' || !/^[0-9a-f]{12}$/.test(body.planId)) throw new BadRequest('planId')
         if (!Number.isSafeInteger(body.freeAt) || (body.freeAt as number) <= 0) throw new BadRequest('freeAt')
         if (body.chair !== null && typeof body.chair !== 'string') throw new BadRequest('chair')
-        return reply(res, 200, await mora.commit(now(), body.planId, body.freeAt as number, body.chair))
+        return reply(res, 200, await mora.commit(now(), body.planId, body.freeAt as number, body.chair, body.sure === true))
       }
       if (req.method === 'POST' && url.pathname === '/hear') {
         if (!voice) return reply(res, 503, { error: 'voice unavailable' })

@@ -179,13 +179,15 @@ async function send(plan: Preview): Promise<void> {
   request++
   show('sending', 'Moving bookings...')
   try {
-    const result = await api<CommitResult>('/commit', TIMEOUT_MS.commit, { planId: plan.planId, freeAt: plan.freeAt, chair: plan.chair })
+    const result = await api<CommitResult>('/commit', TIMEOUT_MS.commit, { planId: plan.planId, freeAt: plan.freeAt, chair: plan.chair, sure: chairSure })
     if ('stale' in result) {
       preview = result.stale
       target = result.stale.freeAt
       show('preview', `Day changed. Check again:\n${result.stale.lens}`)
       return
     }
+    // Who was in the chair is settled for this change only; the next delay asks afresh.
+    chairSure = false
     await showStatus()
   } catch (error) {
     showFailure(error, 'commit')
@@ -321,7 +323,8 @@ bridge.onEvenHubEvent(event => {
     if (screen === 'sending') return
     if (countdown) disarm()
     const id = event.menuItemClickEvent.itemID
-    if (id === MENU.late10 || id === MENU.late20 || id === MENU.late30) void showPreview({ late: id * 10 })
+    // From the status screen a preset starts a new plan, so the chair is worked out afresh.
+    if (id === MENU.late10 || id === MENU.late20 || id === MENU.late30) void showPreview({ late: id * 10, ...(screen === 'preview' ? {} : { chair: null }) })
     if (id === MENU.switchChair) switchChair()
     if (id === MENU.refresh) void (screen === 'status' ? showStatus() : showPreview())
     if (id === MENU.voice) void listen(MENU_LISTEN_MS)
