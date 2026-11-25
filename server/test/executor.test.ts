@@ -57,6 +57,21 @@ test('refuses when a new booking landed in the destination slot', async () => {
   assert.equal(calendar.moves, 0)
 })
 
+// Partner review M2, finding 2: the walk-in arrives after the precheck, during the writes.
+test('a walk-in booked during the writes stops the change before anyone is told', async () => {
+  const { calendar, notices, executor, moves } = setup()
+  calendar.fault = (_id, call) => {
+    if (call === 1) calendar.add('walk-in', T + 60 * MIN, T + 75 * MIN, false)
+    return null
+  }
+  const op = await executor.apply('op1', 20, moves, T)
+  assert.equal(op.state, 'aborted')
+  assert.equal(op.note, 'walk-in is in the way')
+  assert.equal(startOf(calendar, 'anna'), T)
+  assert.equal(startOf(calendar, 'ben'), T + 30 * MIN)
+  assert.equal(notices.sent.length, 0)
+})
+
 test('a conflict halfway puts the first booking back and tells nobody', async () => {
   const { calendar, notices, executor, moves } = setup()
   calendar.fault = id => (id === 'ben' ? 'conflict' : null)

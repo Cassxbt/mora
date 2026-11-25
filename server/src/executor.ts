@@ -106,14 +106,18 @@ export class Executor {
       const live = await this.#calendar.get(item.eventId)
       if (!live || live.etag !== item.etagBefore) return `${item.label} changed their booking`
     }
-    // Every moved booking keeps the cleanup buffer clear after it. A client's own pick keeps it
-    // before too; the stylist's first moved booking legitimately starts as the chair frees up.
+    return this.#inTheWay(op)
+  }
+
+  // Every moved booking keeps the cleanup buffer clear after it. A client's own pick keeps it
+  // before too; the stylist's first moved booking legitimately starts as the chair frees up.
+  async #inTheWay(op: Operation): Promise<string | null> {
     const before = op.origin === 'client' ? this.#bufferMs : 0
     const targets = op.items.map(i => ({ start: i.toStart - before, end: i.toEnd + this.#bufferMs }))
     const window = await this.#calendar.list(Math.min(...targets.map(t => t.start)), Math.max(...targets.map(t => t.end)))
     const selected = new Set(op.items.map(i => i.eventId))
-    const inTheWay = window.find(e => !selected.has(e.id) && targets.some(t => overlaps(t, e)))
-    return inTheWay ? `${inTheWay.label} is in the way` : null
+    const blocker = window.find(e => !selected.has(e.id) && targets.some(t => overlaps(t, e)))
+    return blocker ? `${blocker.label} is in the way` : null
   }
 
   async #write(item: Item): Promise<WriteOutcome> {
@@ -176,7 +180,9 @@ export class Executor {
     return false
   }
 
-  // Clients hear about the new time only after every booking is confirmed in the calendar.
+  // Clients hear about the new time only after every booking is confirmed in the calendar and
+  // nothing booked meanwhile (a walk-in, a hand edit) sits in a new time. This holds for the
+  // calendar as last read; a writer outside Mora can still change it a moment later.
   async #finish(opId: string): Promise<void> {
     const op = this.#journal.operation(opId)!
     for (const item of op.items) {
@@ -186,6 +192,8 @@ export class Executor {
         return this.#unwind(opId, `${item.label} did not stick`)
       }
     }
+    const clash = await this.#inTheWay(op)
+    if (clash) return this.#unwind(opId, clash)
     this.#journal.setOperation(opId, 'applied')
     await this.#notify(opId)
   }

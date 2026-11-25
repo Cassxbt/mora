@@ -84,7 +84,7 @@ A client hears about a new time only if the change passes every gate.
 2. **Read.** The lens shows exactly who moves. A tap arms a 3-second countdown that a second tap, opening the menu or leaving the app cancels. Motion data, exit reasons and unknown events can never send (`glasses/src/main.ts`).
 3. **Bind.** The tap carries the id of the plan on the lens. If anything changed since, the server returns the fresh preview and writes nothing (`server/src/mora.ts`).
 4. **Write.** Each booking is journaled before it is written, then written with Google's `If-Match` and `sendUpdates=none`. A conflict rolls back what already moved. An undo that fails is reported as *needs you*, never as undone. A lost response is reconciled by reading the calendar, never guessed (`server/src/executor.ts`, `server/src/journal.ts`).
-5. **Confirm.** Every booking is read back from the calendar before any client is told. A reply is bound to one booking, one change and one chat, so a forwarded button does nothing (`server/src/telegram.ts`).
+5. **Confirm.** Every booking is read back from the calendar, and its new time checked clear of anything booked meanwhile, before any client is told. If something landed there, the change is undone and nobody is told. A reply is bound to one booking, one change and one chat, so a forwarded button does nothing (`server/src/telegram.ts`).
 
 ## Why each sponsor is load-bearing
 
