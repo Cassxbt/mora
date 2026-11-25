@@ -58,7 +58,7 @@ function naive(c: Case, day: Appointment[], chair: Appointment | undefined, now:
 const rows = days.map(c => {
   const day = c.day.map(parse)
   const chair = day.find(a => a.id === c.chair)
-  const now = chair?.end ?? at(c.free)
+  const now = c.now ? at(c.now) : (chair?.end ?? at(c.free))
   const closingAt = at(c.closing ?? '19:00')
   return { c, mora: mora(c, day, chair, now, closingAt), naive: naive(c, day, chair, now, closingAt) }
 })

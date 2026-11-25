@@ -3,18 +3,32 @@
 //   "name HH:MM-HH:MM"   a client booking Mora may move
 //   "#name HH:MM-HH:MM"  a fixed block (lunch, school run, someone else's booking)
 //   chair: who is in the chair; free: when the stylist is actually free.
+//   now: the wall clock, when it is not the chair's scheduled end (a long overrun).
 
 export type Case = {
   name: string
   day: string[]
   chair: string | null
   free: string
+  now?: string
   closing?: string
   bufferMin?: number
   expect: { move: Record<string, string>; spare: string[] } | { refuse: 'closing' | 'fixed'; by: string }
 }
 
 export const days: Case[] = [
+  {
+    name: 'long overrun: Ben waited through his whole slot',
+    day: ['anna 10:00-10:30', 'ben 10:30-10:45', 'chloe 10:45-11:15', 'dan 12:00-12:30'],
+    chair: 'anna', now: '10:50', free: '11:00',
+    expect: { move: { ben: '11:00', chloe: '11:15' }, spare: ['dan'] },
+  },
+  {
+    name: 'long overrun, but Ben was seen first and is in the chair',
+    day: ['anna 10:00-10:30', 'ben 10:30-10:45', 'chloe 10:45-11:15', 'dan 12:00-12:30'],
+    chair: 'ben', now: '10:50', free: '11:00',
+    expect: { move: { chloe: '11:00' }, spare: ['dan'] },
+  },
   {
     name: 'gap absorbs the whole delay',
     day: ['anna 10:00-11:00', 'ben 11:30-12:00', 'chloe 12:30-13:00'],

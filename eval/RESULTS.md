@@ -1,12 +1,12 @@
 # Mora planner evaluation
 
-30 hand-labelled salon days (`eval/days.ts`): overruns, gaps, cascades, cleanup buffers, closing time, fixed blocks, and a wearer correcting who is in the chair. 6 of them have a correct answer of "refuse and send nothing".
+32 hand-labelled salon days (`eval/days.ts`): overruns, gaps, cascades, cleanup buffers, closing time, fixed blocks, and a wearer correcting who is in the chair. 6 of them have a correct answer of "refuse and send nothing".
 
 | | Mora | Push everyone back |
 |---|---:|---:|
-| Days matching the labelled answer | **30/30** | n/a |
-| Clients messaged | 33 | 56 |
-| Clients messaged though the delay never reached them | **0** | 14 |
+| Days matching the labelled answer | **32/32** | n/a |
+| Clients messaged | 36 | 61 |
+| Clients messaged though the delay never reached them | **0** | 16 |
 | Clients pushed past closing time | **0** | 3 |
 | Clients moved on top of a fixed block | **0** | 2 |
 
@@ -14,6 +14,8 @@ Both columns are measured the same way. Reproduce with `npm run eval`.
 
 | Day | Mora |
 |---|---|
+| long overrun: Ben waited through his whole slot | correct |
+| long overrun, but Ben was seen first and is in the chair | correct |
 | gap absorbs the whole delay | correct |
 | next client moves, gap protects the rest | correct |
 | back-to-back cascade until a gap | correct |
