@@ -9,7 +9,7 @@ Mora handles a stylist's calendar and their clients' chats. The design rule is s
 | Stylist, on the glasses | Move the bookings the delay reaches, after seeing the preview (every move by name, up to four, then a count) and letting a 3-second "tap to stop" window pass | Send anything by voice alone: speech only sets the time on the preview |
 | Client, on Telegram | Confirm their own new time, pick another free time for their own booking, book one new time, `/stop` | Touch anyone else's booking. A reply is bound to one booking, one change and one chat; a forwarded button does nothing for another account, and a link belongs to the first account that presses Start on it |
 | Anyone on Telegram | Ask the bot for free times and book one appointment under their Telegram first name. At most one upcoming booking per account and 3 offers a minute | Touch any existing booking, or read anyone else's |
-| Anyone else | Nothing | The server answers only a paired device; pairing codes are rate-limited (5 tries a minute) |
+| Anyone else | Read `/health`: the running commit and whether Google Calendar and Telegram answer. No client data, checked at most every 30 seconds | Anything else. The server answers only a paired device; pairing codes are rate-limited (5 tries a minute) |
 
 ## What Mora stores
 
@@ -41,6 +41,6 @@ No AI reads clients' messages or drafts anything to them. Every word a client re
 
 - Single salon, single server. There is no multi-tenant isolation because there is only one tenant.
 - The journal is not pruned automatically yet. It holds only the fields above.
-- The glasses talk to the server over the network the app manifest whitelists, which is `http://localhost:8787` today. A physical G2 needs the hosted HTTPS address in `glasses/app.json`.
+- The glasses talk to the server only at the origins the app manifest whitelists: the hosted HTTPS server and `http://localhost:8787` for development.
 - The pairing code stays valid until the server restarts with a new one, and one device key serves every paired pair of glasses. Unpairing means deleting `.keys/device_key` and restarting. The pairing limit is global, so anyone who can reach the port can delay pairing (never bypass it).
 - A self-booking's calendar title is the client's Telegram first name, which they choose.
