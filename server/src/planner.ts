@@ -25,6 +25,8 @@ export type Plan =
 const MINUTE = 60_000
 const STEP = 5 * MINUTE
 const OVERRUN_WINDOW = 60 * MINUTE
+// Beyond three, the wearer would cycle through people who almost certainly left long ago.
+const MAX_OVERRAN = 3
 
 // Only clients can be in the chair: a fixed block (lunch, a dentist) never hides an overrun.
 // The calendar cannot see who is actually in the chair. After an overrun, every client whose
@@ -33,7 +35,7 @@ const OVERRUN_WINDOW = 60 * MINUTE
 // and lists the rest, latest first, then the booking scheduled now.
 export function chairCandidates(day: Appointment[], now: number): Appointment[] {
   const clients = day.filter(a => a.movable && a.end > a.start)
-  const overran = clients.filter(a => a.end <= now && now - a.end < OVERRUN_WINDOW).sort((a, b) => b.end - a.end)
+  const overran = clients.filter(a => a.end <= now && now - a.end < OVERRUN_WINDOW).sort((a, b) => b.end - a.end).slice(0, MAX_OVERRAN)
   const scheduled = clients.find(a => a.start <= now && now < a.end)
   return scheduled ? [...overran, scheduled] : overran
 }
@@ -49,8 +51,12 @@ export function defaultFreeAt(chair: Appointment | undefined, now: number): numb
 // blocks that are still running stay in, so the preview refuses exactly where the executor would.
 export function waiting(day: Appointment[], chair: Appointment | undefined, now: number): Appointment[] {
   const queued = (a: Appointment) => chair !== undefined && a.movable && a.start >= chair.end
+  // A client booked before the chair whose slot still runs on paper is not Mora's to move now,
+  // but nobody can be put on top of it either: it counts as a fixed block.
+  const earlier = (a: Appointment) => chair !== undefined && a.movable && a.start < chair.start
   return day
-    .filter(a => a.id !== chair?.id && (a.end > now || queued(a)) && (!a.movable || !chair || a.start >= chair.start))
+    .filter(a => a.id !== chair?.id && (a.end > now || queued(a)))
+    .map(a => (earlier(a) ? { ...a, movable: false } : a))
     .sort((a, b) => a.start - b.start)
 }
 

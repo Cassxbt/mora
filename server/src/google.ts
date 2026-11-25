@@ -93,7 +93,8 @@ export class GoogleCalendar implements CalendarPort {
   }
 
   async #json(res: Response): Promise<unknown> {
-    if (!res.ok) throw new Error(`Calendar ${res.status}: ${await res.text()}`)
+    // `definite`: Google answered and refused, so nothing was created or changed.
+    if (!res.ok) throw Object.assign(new Error(`Calendar ${res.status}: ${await res.text()}`), { definite: res.status < 500 })
     return res.json()
   }
 

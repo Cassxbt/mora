@@ -241,3 +241,11 @@ test('a self-booker who sent /stop turns messages back on with a plain Start', a
   assert.equal(world.journal.chatFor('anna'), 101)
   assert.match(String(sent.find(c => c.method === 'sendMessage')!.params.text), /Messages are back on/)
 })
+
+test('scanning the salon QR code after /stop turns messages back on too', async () => {
+  const world = await salon()
+  await deliver(world, start(101, '/stop'))
+  await deliver(world, start(101, '/start book'))
+  world.telegram.restore()
+  assert.equal(world.journal.chatFor('anna'), 101)
+})

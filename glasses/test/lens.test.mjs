@@ -165,3 +165,19 @@ test('an unpaired device tells the wearer how to pair, and nothing overwrites it
   assert.equal(glasses.page['#pair'].hidden, false)
   glasses.shutdown()
 })
+
+test('when the chair is uncertain, the first tap confirms who is in it and never sends', async () => {
+  const preview = path =>
+    path.includes('sure=1') ? { json: PREVIEW({ lens: 'CONFIRMED' }) } : { json: PREVIEW({ canSend: false, confirmChair: true, lens: 'ANNA?' }) }
+  const glasses = await boot({ route: server({ '/preview': (_body, path) => preview(path) }) })
+  await glasses.advance(800)
+  assert.equal(glasses.shown(), 'ANNA?')
+  await glasses.send(events.tap())
+  await glasses.advance(800)
+  assert.equal(glasses.shown(), 'CONFIRMED')
+  assert.equal(glasses.commits().length, 0)
+  await glasses.send(events.tap())
+  await glasses.advance(3200)
+  assert.equal(glasses.commits().length, 1)
+  glasses.shutdown()
+})

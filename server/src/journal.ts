@@ -86,7 +86,8 @@ export class Journal {
         chat_id INTEGER NOT NULL,
         slot_start INTEGER NOT NULL,
         slot_end INTEGER NOT NULL,
-        created_at INTEGER NOT NULL
+        created_at INTEGER NOT NULL,
+        muted INTEGER NOT NULL DEFAULT 0
       );
       CREATE TABLE IF NOT EXISTS clients (
         token TEXT PRIMARY KEY,
@@ -251,9 +252,9 @@ export class Journal {
   settleBooking(token: string, eventId: string | null): void {
     this.#db.exec('BEGIN IMMEDIATE')
     try {
-      const row = this.#db.prepare('DELETE FROM bookings WHERE token = ? RETURNING chat_id').get(token) as { chat_id: number } | undefined
+      const row = this.#db.prepare('DELETE FROM bookings WHERE token = ? RETURNING chat_id, muted').get(token) as { chat_id: number; muted: number } | undefined
       if (row && eventId) {
-        this.#db.prepare('INSERT INTO clients (token, event_id, chat_id) VALUES (?, ?, ?)').run(token, eventId, row.chat_id)
+        this.#db.prepare('INSERT INTO clients (token, event_id, chat_id, muted) VALUES (?, ?, ?, ?)').run(token, eventId, row.chat_id, row.muted)
       }
       this.#db.exec('COMMIT')
     } catch (error) {
@@ -273,7 +274,8 @@ export class Journal {
   }
 
   unmuteChat(chatId: number): boolean {
-    return this.#db.prepare('UPDATE clients SET muted = 0 WHERE chat_id = ? AND muted = 1').run(chatId).changes > 0
+    const pending = Number(this.#db.prepare('UPDATE bookings SET muted = 0 WHERE chat_id = ? AND muted = 1').run(chatId).changes)
+    return Number(this.#db.prepare('UPDATE clients SET muted = 0 WHERE chat_id = ? AND muted = 1').run(chatId).changes) + pending > 0
   }
 
   enroll(token: string, eventId: string): void {
@@ -290,6 +292,7 @@ export class Journal {
   muteChat(chatId: number): void {
     // Spent, not deleted: the booking rate limit still counts them.
     this.#db.prepare('UPDATE offers SET used = 1 WHERE chat_id = ?').run(chatId)
+    this.#db.prepare('UPDATE bookings SET muted = 1 WHERE chat_id = ?').run(chatId)
     this.#db
       .prepare(`UPDATE items SET reply = 'call' WHERE (reply IS NULL OR reply = 'declined')
                 AND event_id IN (SELECT event_id FROM clients WHERE chat_id = ?)`)

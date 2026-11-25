@@ -48,7 +48,7 @@ export function serve(
           if (!Number.isSafeInteger(value) || value <= 0) throw new BadRequest(name)
           return value
         }
-        return reply(res, 200, await mora.preview(now(), { freeAt: positive('freeAt'), late: positive('late'), chair: url.searchParams.get('chair') ?? undefined }))
+        return reply(res, 200, await mora.preview(now(), { freeAt: positive('freeAt'), late: positive('late'), chair: url.searchParams.get('chair') ?? undefined, sure: url.searchParams.get('sure') === '1' }))
       }
       if (req.method === 'POST' && url.pathname === '/commit') {
         const body = (await readJson(req)) as { planId?: unknown; freeAt?: unknown; chair?: unknown } | null

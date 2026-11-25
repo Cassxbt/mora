@@ -128,6 +128,8 @@ export class TelegramBot implements NoticePort {
 
   async #onStart(chatId: number, text: string, firstName?: string): Promise<void> {
     const token = text.split(' ')[1] ?? ''
+    // Starting the bot again, from a plain Start or the salon's QR code, turns messages back on.
+    const resumed = (!token || token === 'book') && this.#journal.unmuteChat(chatId)
     if (token === 'book') return this.#offerBooking(chatId)
     const eventId = token ? this.#journal.bindClient(token, chatId) : null
     if (eventId) {
@@ -137,8 +139,7 @@ export class TelegramBot implements NoticePort {
       })
       return
     }
-    // A client who sent /stop turns messages back on by starting the bot again.
-    if (!token && this.#journal.unmuteChat(chatId)) {
+    if (resumed) {
       await this.#api('sendMessage', { chat_id: chatId, text: `Messages are back on. If ${this.#stylist} runs late, the new time comes here.` })
       return
     }

@@ -14,6 +14,8 @@ export type Preview = {
   chair: string | null
   chairOptions: string[]
   canSend: boolean
+  // More than one client could still be in the chair: the wearer confirms who before sending.
+  confirmChair: boolean
   moving: number
   lens: string
 }
@@ -32,22 +34,29 @@ export class Mora {
   }
 
   // `late` is the one-tap preset: minutes behind the chair's scheduled end (or the next booking).
-  async preview(now: number, options: { freeAt?: number; late?: number; chair?: string } = {}): Promise<Preview> {
+  async preview(now: number, options: { freeAt?: number; late?: number; chair?: string; sure?: boolean } = {}): Promise<Preview> {
     const { day, events, closingAt } = await this.#today(now)
     const candidates = chairCandidates(day, now)
     const clients = new Set(day.filter(a => a.movable).map(a => a.id))
     const chair = candidates.find(a => a.id === options.chair) ?? candidates[0]
     const anchor = chair?.end ?? waiting(day, undefined, now)[0]?.start ?? now
-    const ready = notBefore(now, options.freeAt ?? (options.late ? anchor + options.late * 60_000 : defaultFreeAt(chair, now)))
+    // "Running 20 late" means 20 minutes behind schedule; if that moment has already gone, the
+    // stylist is later still, so it counts from now instead of collapsing every preset onto now.
+    const late = options.late ? anchor + options.late * 60_000 : undefined
+    const fromLate = late === undefined ? undefined : late > now ? late : now + options.late! * 60_000
+    const ready = notBefore(now, options.freeAt ?? fromLate ?? defaultFreeAt(chair, now))
     const result = plan(waiting(day, chair, now), ready, { closingAt, bufferMs: this.#settings.bufferMin * 60_000 })
+    const sendable = result.kind === 'shift' && result.moves.length > 0
+    const ask = sendable && !options.sure && candidates.filter(a => a.end <= now).length > 1
     return {
       planId: planId(result, chair, events),
       freeAt: ready,
       chair: chair?.id ?? null,
       chairOptions: candidates.map(a => a.id),
-      canSend: result.kind === 'shift' && result.moves.length > 0,
+      canSend: sendable && !ask,
+      confirmChair: ask,
       moving: result.kind === 'shift' ? result.moves.length : 0,
-      lens: previewLens(result, chair, candidates.length > 1, id => clients.has(id), this.#settings.utcOffsetMin, this.#settings.closing),
+      lens: previewLens(result, chair, ask, id => clients.has(id), this.#settings.utcOffsetMin, this.#settings.closing),
     }
   }
 
@@ -56,7 +65,7 @@ export class Mora {
   async previewHeard(now: number, heard: Heard, chair?: string): Promise<Preview | null> {
     if ('late' in heard) return this.preview(now, { late: heard.late, chair })
     const said = atClock(this.#midnight(now), heard.freeAt)
-    if (said < now && heard.exact) return null
+    if (said + 60_000 <= now && heard.exact) return null
     // A bare "free at 8" said at 3 pm means 8 tonight, not this morning.
     const freeAt = said < now && said - this.#midnight(now) < 12 * 3_600_000 ? said + 12 * 3_600_000 : said
     return this.preview(now, { freeAt, chair })

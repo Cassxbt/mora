@@ -10,6 +10,7 @@ export const PREVIEW = (over = {}) => ({
   chair: 'anna',
   chairOptions: ['anna', 'ben'],
   canSend: true,
+  confirmChair: false,
   moving: 2,
   lens: 'PREVIEW',
   ...over,

@@ -55,3 +55,27 @@ test('a lost reply to create finds the event by its booking token, not by name a
   assert.equal(created.length, 1)
   assert.equal(journal.chatFor(created[0].id), 79)
 })
+
+test('a create Google refused outright drops the reservation, so the client can book again at once', async () => {
+  const { calendar, journal, desk } = world()
+  const offer = await desk.openBooking(80, NOW)
+  assert.equal(offer.kind, 'offer')
+  if (offer.kind !== 'offer') return
+  calendar.create = async () => {
+    throw Object.assign(new Error('Calendar 403: forbidden'), { definite: true })
+  }
+  await assert.rejects(desk.book(offer.offer.id, 0, 80, 'Sam', NOW))
+  assert.deepEqual(journal.unsettledBookings(Infinity), [])
+  assert.equal((await desk.openBooking(80, NOW + 5_000)).kind, 'offer')
+})
+
+test('a chat that sent /stop while its booking was being saved stays muted once it is linked', async () => {
+  const { calendar, journal, desk } = world()
+  journal.reserveBooking('tok-3', 81, slot, NOW)
+  const event = await calendar.create('Sam', slot, 'tok-3')
+  journal.muteChat(81)
+  await desk.recover(NOW + 3 * 60_000)
+  assert.equal(journal.chatFor(event.id), null)
+  assert.equal(journal.unmuteChat(81), true)
+  assert.equal(journal.chatFor(event.id), 81)
+})

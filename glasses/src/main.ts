@@ -24,7 +24,7 @@ const MENU_LISTEN_MS = 4000
 // Shorter than this is a slip of the finger, not speech: 0.4 s of 16 kHz 16-bit mono.
 const MIN_SPEECH_BYTES = 12_800
 
-type Preview = { planId: string; freeAt: number; chair: string | null; chairOptions: string[]; canSend: boolean; moving: number; lens: string }
+type Preview = { planId: string; freeAt: number; chair: string | null; chairOptions: string[]; canSend: boolean; confirmChair: boolean; moving: number; lens: string }
 type Status = { lens: string; live: boolean; op: { planId: string } | null }
 type CommitResult = { stale: Preview } | { op: unknown }
 // `note`: the server understood but will not guess, e.g. a time that has already passed.
@@ -75,6 +75,8 @@ let screen: Screen = 'loading'
 let shownAt = 0
 let lastLens = ''
 let preview: Preview | null = null
+// The wearer said who is in the chair (a tap on the question, or "Someone else in chair").
+let chairSure = false
 let target: number | null = null
 let request = 0
 let loading = 0
@@ -124,8 +126,10 @@ async function showPreview(options: { freeAt?: number; late?: number; chair?: st
   const query = new URLSearchParams()
   if (options.freeAt) query.set('freeAt', String(options.freeAt))
   if (options.late) query.set('late', String(options.late))
+  if (options.chair === null) chairSure = false
   const chair = options.chair === undefined ? preview?.chair : options.chair
   if (chair) query.set('chair', chair)
+  if (chairSure) query.set('sure', '1')
   loading++
   try {
     const next = await api<Preview>(`/preview?${query}`, TIMEOUT_MS.read)
@@ -291,7 +295,8 @@ function switchChair(): void {
   if (screen !== 'preview' || !preview) return
   if (preview.chairOptions.length < 2) return show('preview', `Only one client could be in the chair.\n\n${preview.lens}`)
   const next = preview.chairOptions[(preview.chairOptions.indexOf(preview.chair ?? '') + 1) % preview.chairOptions.length]
-  void showPreview({ chair: next })
+  chairSure = true
+  void showPreview({ chair: next, freeAt: target ?? undefined })
 }
 
 // The SDK drops eventType 0 (a tap) on the wire, and also drops event types it does not know.
@@ -346,6 +351,10 @@ bridge.onEvenHubEvent(event => {
 
   if (listening) return void hear()
   if (screen === 'countdown') return disarm()
+  if (screen === 'preview' && preview?.confirmChair && !loading) {
+    chairSure = true
+    return void showPreview({ freeAt: target ?? undefined })
+  }
   if (screen === 'preview') return arm()
   if (screen === 'status' || screen === 'error') return void showPreview({ chair: null })
 })

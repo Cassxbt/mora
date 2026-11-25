@@ -99,6 +99,10 @@ export class FrontDesk {
     try {
       return await this.#calendar.create(name, slot, token)
     } catch (error) {
+      if ((error as { definite?: boolean }).definite) {
+        this.#journal.settleBooking(token, null)
+        throw error
+      }
       const landed = (await this.#calendar.list(slot.start, slot.end)).find(e => e.booking === token)
       if (landed) return landed
       throw error
