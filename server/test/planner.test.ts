@@ -141,3 +141,21 @@ test('open slots roll over to the next day when today is full', () => {
   })
   assert.deepEqual(slots.map(s => s.start), [tomorrow.opensAt, tomorrow.opensAt + 3_600_000])
 })
+
+// Partner review M2, finding 1: Anna overran past Ben's whole slot while Ben waited.
+test('a long overrun keeps the client whose slot ran out while they waited', () => {
+  const day = [appt('anna', '10:00', '10:30'), appt('ben', '10:30', '10:45'), appt('chloe', '10:45', '11:15')]
+  const now = at('10:50')
+  assert.deepEqual(chairCandidates(day, now).map(a => a.id), ['ben', 'anna', 'chloe'])
+  const anna = day[0]
+  assert.deepEqual(waiting(day, anna, now).map(a => a.id), ['ben', 'chloe'])
+  const result = plan(waiting(day, anna, now), at('11:00'), rules)
+  assert.equal(result.kind, 'shift')
+  if (result.kind !== 'shift') return
+  assert.deepEqual(result.moves.map(m => [m.id, m.to.start]), [['ben', at('11:00')], ['chloe', at('11:15')]])
+})
+
+test('with Ben already served, only Chloe is waiting', () => {
+  const day = [appt('anna', '10:00', '10:30'), appt('ben', '10:30', '10:45'), appt('chloe', '10:45', '11:15')]
+  assert.deepEqual(waiting(day, day[1], at('10:50')).map(a => a.id), ['chloe'])
+})

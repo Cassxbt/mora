@@ -35,6 +35,7 @@ export class Mora {
   async preview(now: number, options: { freeAt?: number; late?: number; chair?: string } = {}): Promise<Preview> {
     const { day, events, closingAt } = await this.#today(now)
     const candidates = chairCandidates(day, now)
+    const clients = new Set(day.filter(a => a.movable).map(a => a.id))
     const chair = candidates.find(a => a.id === options.chair) ?? candidates[0]
     const anchor = chair?.end ?? waiting(day, undefined, now)[0]?.start ?? now
     const ready = notBefore(now, options.freeAt ?? (options.late ? anchor + options.late * 60_000 : defaultFreeAt(chair, now)))
@@ -46,7 +47,7 @@ export class Mora {
       chairOptions: candidates.map(a => a.id),
       canSend: result.kind === 'shift' && result.moves.length > 0,
       moving: result.kind === 'shift' ? result.moves.length : 0,
-      lens: previewLens(result, chair, this.#settings.utcOffsetMin, this.#settings.closing),
+      lens: previewLens(result, chair, candidates.length > 1, id => clients.has(id), this.#settings.utcOffsetMin, this.#settings.closing),
     }
   }
 

@@ -20,9 +20,18 @@ export function clock(t: number, offsetMin: number): string {
   return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`
 }
 
-export function previewLens(plan: Plan, chair: Appointment | undefined, offsetMin: number, closing: string): string {
+// `unsure`: more than one client could still be in the chair, so the name is a question the
+// wearer answers with "Someone else in chair" if it is wrong.
+export function previewLens(
+  plan: Plan,
+  chair: Appointment | undefined,
+  unsure: boolean,
+  isClient: (id: string) => boolean,
+  offsetMin: number,
+  closing: string,
+): string {
   const at = (t: number) => clock(t, offsetMin)
-  const head = `FREE AT ${at(plan.readyAt)}${chair ? `   ${name(chair.label)} in chair` : ''}`
+  const head = `FREE AT ${at(plan.readyAt)}${chair ? `   ${name(chair.label)} in chair${unsure ? '?' : ''}` : ''}`
   if (plan.kind === 'refused') {
     const why =
       plan.reason === 'closing'
@@ -34,7 +43,7 @@ export function previewLens(plan: Plan, chair: Appointment | undefined, offsetMi
   // Times lead each line: the lens font is proportional, so names cannot be padded into a column.
   const lines = plan.moves.slice(0, 4).map(m => `${at(m.from.start)} > ${at(m.to.start)}  ${name(m.label)}`)
   if (plan.moves.length > 4) lines.push(`+${plan.moves.length - 4} more`)
-  return [head, `Move ${plan.moves.length} - spare ${plan.spared.length}`, '', ...lines, '', 'Tap to send   Scroll to adjust'].join('\n')
+  return [head, `Move ${plan.moves.length} - spare ${plan.spared.filter(isClient).length}`, '', ...lines, '', 'Tap to send   Scroll to adjust'].join('\n')
 }
 
 // After a tap the lens shows only what still needs the wearer, including earlier changes today.
