@@ -5,6 +5,8 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { build } from 'esbuild'
 import { rows, totals } from '../eval/score.ts'
+import { scene } from './src/demo.ts'
+import { dayHtml, daysHtml, phoneHtml, totalsHtml } from './src/render.ts'
 
 const root = new URL('..', import.meta.url).pathname
 const site = new URL('.', import.meta.url).pathname
@@ -18,7 +20,10 @@ function testCounts(): { server: number; glasses: number } {
   return { server: passes[0], glasses: passes[1] }
 }
 
-const t = totals(rows())
+const scored = rows()
+const t = totals(scored)
+const demo = scene(20)
+const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const tests = testCounts()
 const host = process.env.MORA_HOST
 if (!host) throw new Error('MORA_HOST is required')
@@ -35,6 +40,13 @@ const values: Record<string, string> = {
   tests: String(tests.server + tests.glasses),
   serverTests: String(tests.server),
   glassesTests: String(tests.glasses),
+  heroLens: escape(demo.lens),
+  heroAria: escape(`Mora on the Even G2 lens: ${demo.lens.replace(/\n+/g, '. ')}`),
+  demoLens: escape(demo.lens),
+  demoDay: dayHtml(demo),
+  demoPhone: phoneHtml(demo),
+  totalsRows: totalsHtml(t),
+  dayRows: daysHtml(scored),
 }
 
 rmSync(dist, { recursive: true, force: true })

@@ -1,4 +1,5 @@
 import { scene } from './demo.ts'
+import { dayHtml, phoneHtml } from './render.ts'
 
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -20,30 +21,8 @@ function renderDemo(lateMin: number): void {
   const s = scene(lateMin)
   $('#late-value').textContent = String(lateMin)
   $('#demo-lens').textContent = s.lens
-  $('#demo-day').replaceChildren(
-    ...s.day.map(slot => {
-      const row = document.createElement('li')
-      row.className = slot.inChair ? 'chair' : slot.moved ? 'moved' : 'kept'
-      row.innerHTML = `<span class="t">${slot.from}–${slot.to}</span><span class="n">${slot.name}</span><span class="s">${
-        slot.inChair ? 'in chair' : slot.moved ? 'moved' : 'untouched'
-      }</span>`
-      return row
-    }),
-  )
-  const messages = s.messages.map(m => {
-    const bubble = document.createElement('li')
-    bubble.innerHTML = `<span class="to">To ${m.name}</span><p>${m.text.replace('\n', '<br>')}</p><span class="buttons"><b>That works</b><b>Need another time</b></span>`
-    return bubble
-  })
-  const quiet = s.spared.map(name => {
-    const note = document.createElement('li')
-    note.className = 'quiet'
-    note.textContent = `${name}: the delay never reaches them. No message.`
-    return note
-  })
-  const refusal = s.refused ? [Object.assign(document.createElement('li'), { className: 'refused', textContent: s.refused })] : []
-  const onTime = messages.length + quiet.length + refusal.length === 0 ? [Object.assign(document.createElement('li'), { className: 'quiet', textContent: 'On time. Nobody is messaged.' })] : []
-  $('#demo-phone').replaceChildren(...refusal, ...messages, ...quiet, ...onTime)
+  $('#demo-day').innerHTML = dayHtml(s)
+  $('#demo-phone').innerHTML = phoneHtml(s)
 }
 
 typeLens($('#hero-lens'), scene(20).lens)

@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mora · Proof</title>
 <meta name="description" content="Live checks against the running Mora server, and the planner evaluation recomputed in your browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23070807'/%3E%3Crect x='6' y='13' width='20' height='3' fill='%2339ff7a'/%3E%3Crect x='6' y='19' width='12' height='3' fill='%2339ff7a'/%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Mora">
+<meta name="theme-color" content="#070807">
+<meta property="og:title" content="Mora · Proof">
+<meta property="og:description" content="Live checks against the running Mora server, and the planner evaluation recomputed in your browser.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&family=Geist+Mono:wght@400;500&family=Doto:wght@800&display=swap" rel="stylesheet">
@@ -31,22 +37,22 @@
 <section class="dark">
   <p class="eyebrow">01 / Running now</p>
   <h2>The server judges will use.</h2>
-  <ul id="live" class="checks"><li class="wait"><span class="mark">...</span><span class="label">Asking the server</span></li></ul>
+  <ul id="live" class="checks"><li class="wait"><span class="mark">...</span><span class="label">Asking the server</span><span class="detail"><noscript>Live checks need JavaScript. The raw answer is at <a href="/health">/health</a>.</noscript></span></li></ul>
   <p id="live-time" class="note"></p>
 </section>
 
 <section class="paper" id="evaluation">
   <p class="eyebrow">02 / Recomputed in your browser</p>
   <h2>{{days}} labelled salon days.</h2>
-  <p class="note">The planner and the scoring from <code>eval/</code> are bundled into this page and run here, against hand-written labels: who must move and to when, who is spared, or why nothing can be sent. The baseline pushes everyone after the chair back by the delay.</p>
-  <p id="verdict" class="verdict">Computing...</p>
+  <p class="note">The planner and the scoring from <code>eval/</code> are bundled into this page and run here, against labels the team wrote by hand: who must move and to when, who is spared, or why nothing can be sent. The baseline is what a stylist does by hand today: push everyone after the chair back by the delay and tell them all. Labels written by the builders can only show the planner does what they intended; the live runs and a real salon day are the outside checks.</p>
+  <p id="verdict" class="verdict pass">{{correct}} of {{days}} match their label (computed at build; your browser recomputes it on load).</p>
   <table class="spec totals">
     <thead><tr><th></th><th class="num">Mora</th><th class="num dim">Push everyone back</th></tr></thead>
-    <tbody id="totals"></tbody>
+    <tbody id="totals">{{totalsRows}}</tbody>
   </table>
   <details>
     <summary>Every day</summary>
-    <ul id="days" class="checks compact"></ul>
+    <ul id="days" class="checks compact">{{dayRows}}</ul>
   </details>
 </section>
 

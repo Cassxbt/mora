@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mora · Running late, handled on Even G2</title>
 <meta name="description" content="Mora moves only the clients a delay actually reaches, asks each one on Telegram, and leaves one name on the Even G2 lens.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23070807'/%3E%3Crect x='6' y='13' width='20' height='3' fill='%2339ff7a'/%3E%3Crect x='6' y='19' width='12' height='3' fill='%2339ff7a'/%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Mora">
+<meta name="theme-color" content="#070807">
+<meta property="og:title" content="Mora · Running late, handled on Even G2">
+<meta property="og:description" content="Mora moves only the clients a delay actually reaches, asks each one on Telegram, and leaves one name on the Even G2 lens.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&family=Geist+Mono:wght@400;500&family=Doto:wght@800&display=swap" rel="stylesheet">
@@ -34,7 +40,7 @@
       </div>
     </div>
     <figure class="hero-lens">
-      <div class="lens" role="img" aria-label="Mora on the Even G2 lens: free at 15:50, Anna in chair, move 2, spare 1."><pre id="hero-lens"></pre></div>
+      <div class="lens" role="img" aria-label="{{heroAria}}"><pre id="hero-lens">{{heroLens}}</pre></div>
       <figcaption>576 × 288 · monochrome green · the real lens text, rendered live</figcaption>
     </figure>
   </div>
@@ -60,7 +66,7 @@
   <div class="head">
     <p class="eyebrow">02 / Live</p>
     <h2>Drag the delay. Watch who it reaches.</h2>
-    <p class="note">This runs Mora's own planner and message templates in your browser, on a sample day. It is the same code the server runs.</p>
+    <p class="note">This runs Mora's own planner, lens copy and client message template in your browser, on a sample day: the same modules the server imports.</p>
   </div>
   <label class="slider">
     <span>Anna runs over by <output id="late-value">20</output> min</span>
@@ -69,15 +75,15 @@
   <div class="stage">
     <article class="panel">
       <h3>Google Calendar</h3>
-      <ol id="demo-day" class="day"></ol>
+      <ol id="demo-day" class="day">{{demoDay}}</ol>
     </article>
     <article class="panel lens-panel">
       <h3>Even G2 lens</h3>
-      <div class="lens"><pre id="demo-lens"></pre></div>
+      <div class="lens"><pre id="demo-lens">{{demoLens}}</pre></div>
     </article>
     <article class="panel">
       <h3>Telegram</h3>
-      <ul id="demo-phone" class="phone"></ul>
+      <ul id="demo-phone" class="phone">{{demoPhone}}</ul>
     </article>
   </div>
 </section>
