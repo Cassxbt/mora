@@ -21,8 +21,9 @@
 |---|---|
 | **Site** with a live demo that runs Mora's real planner in your browser | [35-176-108-9.sslip.io](https://35-176-108-9.sslip.io) |
 | **Proof page**: live checks against the running server, and the evaluation recomputed in your browser | [35-176-108-9.sslip.io/proof](https://35-176-108-9.sslip.io/proof) |
-| **Be a client**: book yourself into the demo salon on Telegram | [Open the bot](https://t.me/hu_preflight_2511_bot?start=book) |
+| **Be a client**: book yourself into the demo salon on Telegram | [@MoraSalonBot](https://t.me/MoraSalonBot?start=book) |
 | **Be the stylist**: the glasses app in the official Even Hub simulator, against the hosted server (pairing code `554773`, for the demo salon only) | `npm i @evenrealities/evenhub-simulator@0.9.5 && node node_modules/@evenrealities/evenhub-simulator/bin/index.js "https://35-176-108-9.sslip.io/lens/?pair=554773"` |
+| **Demo salon** | Stylist Sam, open around the clock so judges in any time zone can try it (a real salon keeps its own hours; the closing-time refusal is shown below) |
 | **Tracks** | 04 AI Assistants & Work (Google Calendar) · 01 Messaging & News (Telegram) · Best Telegram integration |
 
 **Team:** cassxbt ([@Cassxbt](https://github.com/Cassxbt)).

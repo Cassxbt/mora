@@ -30,7 +30,7 @@ if (!host) throw new Error('MORA_HOST is required')
 const values: Record<string, string> = {
   revision: execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim(),
   origin: `https://${host}`,
-  botLink: `https://t.me/${process.env.MORA_BOT ?? 'hu_preflight_2511_bot'}?start=book`,
+  botLink: `https://t.me/${process.env.MORA_BOT ?? 'MoraSalonBot'}?start=book`,
   days: String(t.days),
   correct: String(t.correct),
   needless0: String(t.needless[0]),
