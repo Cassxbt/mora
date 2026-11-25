@@ -9,7 +9,7 @@ Mora handles a stylist's calendar and their clients' chats. The design rule is s
 | Stylist, on the glasses | Move the bookings the delay reaches, after seeing the preview (every move by name, up to four, then a count) and letting a 3-second "tap to stop" window pass | Send anything by voice alone: speech only sets the time on the preview |
 | Client, on Telegram | Confirm their own new time, pick another free time for their own booking, book one new time, `/stop` | Touch anyone else's booking. A reply is bound to one booking, one change and one chat; a forwarded button does nothing for another account, and a link belongs to the first account that presses Start on it |
 | Anyone on Telegram | Ask the bot for free times and book one appointment under their Telegram first name. At most one upcoming booking per account and 3 offers a minute | Touch any existing booking, or read anyone else's |
-| Anyone else | Read `/health`: the running commit and whether Google Calendar and Telegram answer. No client data, checked at most every 30 seconds | Anything else. The server answers only a paired device; pairing codes are rate-limited (5 tries a minute) |
+| Anyone else | Read `/health`: the running commit, when the server started, whether Google Calendar and Telegram answer and how fast, when the recovery loop last ran, and whether voice is on. No client data, checked at most every 30 seconds | Anything else. The server answers only a paired device; pairing codes are rate-limited (5 tries a minute) |
 
 ## What Mora stores
 

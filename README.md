@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Cassxbt/mora/actions/workflows/ci.yml/badge.svg)](https://github.com/Cassxbt/mora/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Tests](https://img.shields.io/badge/tests-99%20passing-10b981)
+![Tests](https://img.shields.io/badge/tests-101%20passing-10b981)
 ![Eval](https://img.shields.io/badge/labelled%20days-32%2F32-10b981)
 ![Even G2](https://img.shields.io/badge/Even%20G2-Even%20Hub%20SDK%200.0.16-111111)
 ![Google Calendar](https://img.shields.io/badge/Google%20Calendar-API-4285F4)
@@ -63,6 +63,8 @@ Each affected client gets their new time with **That works** / **Need another ti
 
 <img src="docs/evidence/telegram-client.png" width="360" alt="Telegram: Sam is running about 20 min late. Your 15:40 appointment is now 16:00 to 16:30. Confirmed. Booked. Your appointment with Sam is now Today 18:15 to 18:45.">
 
+<sub>One test phone was linked to two bookings in this run: Ben's notice, confirmed, and Chloe's new time after she picked one.</sub>
+
 ## Five gates between a tap and a client's phone
 
 A client hears about a new time only if the change passes every gate. Each is enforced in code and tested.
@@ -81,7 +83,7 @@ A client hears about a new time only if the change passes every gate. Each is en
 |---|---|
 | The server is live, and Google Calendar and Telegram answer it right now | [/proof](https://35-176-108-9.sslip.io/proof): each row turns red when its check fails |
 | On 32 hand-labelled salon days, Mora's plan matches the label every time | `npm run eval`, or [/proof](https://35-176-108-9.sslip.io/proof#evaluation), which runs the same planner and scoring in your browser |
-| Against "push everyone back": 0 clients messaged needlessly (vs 16), 0 pushed past closing (vs 3), 0 moved onto a fixed block (vs 2) | `npm run eval` → [`eval/RESULTS.md`](eval/RESULTS.md) |
+| Against "push everyone back" (what a stylist does by hand today): 0 clients messaged needlessly (vs 16), 0 pushed past closing (vs 3), 0 moved onto a fixed block (vs 2). The labels were written by the team, so this shows the planner does what we intended; the live runs are the outside check | `npm run eval` → [`eval/RESULTS.md`](eval/RESULTS.md) |
 | A crash mid-change is put back and nobody is told | `npm run drill:interrupt`, then restart the server · [lens](docs/evidence/lens-6-interrupted.png) |
 | A walk-in booked while Mora is writing stops the change before anyone is told | `server/test/executor.test.ts`: "a walk-in booked during the writes…" |
 | A long overrun keeps the client who waited through their own slot | `server/test/planner.test.ts`, `server/test/mora.test.ts`, and two labelled days in `eval/days.ts` |
@@ -165,7 +167,7 @@ Privacy design, data stored and data flows: [`docs/PRIVACY.md`](docs/PRIVACY.md)
 ```bash
 npm ci && npm ci --prefix glasses
 npm run typecheck     # server, glasses and site, strict TypeScript
-npm test              # 85 server + 14 glasses tests, no network needed
+npm test              # 86 server + 15 glasses tests, no network needed
 npm run eval          # 32 labelled salon days vs. "push everyone back"
 ```
 
@@ -185,8 +187,8 @@ npx --prefix glasses evenhub-simulator "http://localhost:5173/?pair=<code>"
 
 ```
 server/src   planner · executor · journal · front desk · Google · Telegram · voice · HTTP
-server/test  85 tests: planner invariants, fault injection, client flows, voice grammar, HTTP access
-glasses/     Even Hub app (Vite + SDK) and 14 tests that drive the real bundle on a virtual clock
+server/test  86 tests: planner invariants, fault injection, client flows, voice grammar, HTTP access
+glasses/     Even Hub app (Vite + SDK) and 15 tests that drive the real bundle on a virtual clock
 eval/        32 labelled salon days and the scoring shared with the site
 site/        judge site and proof page, built from the same code
 scripts/     connect Google · seed a test day · live crash drill
@@ -200,4 +202,4 @@ Built by cassxbt with AI coding assistants (Anthropic's Claude) under human dire
 
 ## License
 
-MIT. Built during **Heads Up: Even Realities Hackathon** (Even Realities × TVM Ventures × Daos Hub), 23–29 Nov 2026. Everything in this repository was written during the event. Only open-source tooling existed before Nov 23: the Even Hub SDK and simulator, TypeScript, Vite and esbuild.
+MIT. Built during **Heads Up: Even Realities Hackathon** (Even Realities × TVM Ventures × Daos Hub), 23–29 Nov 2026. Everything in this repository was written during the event; the work from 23–25 Nov was first committed on the evening of 25 Nov, in logical steps, which is why the history starts there. Only open-source tooling existed before Nov 23: the Even Hub SDK and simulator, TypeScript, Vite and esbuild.
