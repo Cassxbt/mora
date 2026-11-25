@@ -1,0 +1,21 @@
+[Unit]
+Description=Mora server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=mora
+Group=mora
+WorkingDirectory=/opt/mora
+EnvironmentFile=/etc/mora.env
+ExecStart=/usr/bin/node --experimental-strip-types --disable-warning=ExperimentalWarning server/src/main.ts
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/mora
+
+[Install]
+WantedBy=multi-user.target

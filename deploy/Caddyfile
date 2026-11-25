@@ -1,0 +1,12 @@
+# One HTTPS origin: the glasses app as static files, the API behind it.
+{$MORA_HOST} {
+	encode gzip
+	@api path /pair /preview /commit /hear /status
+	handle @api {
+		reverse_proxy 127.0.0.1:8787
+	}
+	handle {
+		root * /srv/mora-glasses
+		file_server
+	}
+}

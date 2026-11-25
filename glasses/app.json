@@ -11,6 +11,7 @@
       "name": "network",
       "desc": "Reads today's appointments and sends the schedule change you approve to your Mora server.",
       "whitelist": [
+        "https://35-176-108-9.sslip.io",
         "http://localhost:8787"
       ]
     },
