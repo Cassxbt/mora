@@ -231,3 +231,13 @@ test('pressing Start again after /stop resumes messages, and /stop does not rese
   world.telegram.restore()
   assert.match(String(fourth.find(c => c.method === 'sendMessage')!.params.text), /Please wait a minute/)
 })
+
+test('a self-booker who sent /stop turns messages back on with a plain Start', async () => {
+  const world = await salon()
+  await deliver(world, start(101, '/stop'))
+  assert.equal(world.journal.chatFor('anna'), null)
+  const sent = await deliver(world, start(101, '/start'))
+  world.telegram.restore()
+  assert.equal(world.journal.chatFor('anna'), 101)
+  assert.match(String(sent.find(c => c.method === 'sendMessage')!.params.text), /Messages are back on/)
+})

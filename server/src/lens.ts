@@ -86,7 +86,7 @@ function current(op: Operation, offsetMin: number): string[] {
 
 function exception(i: Item): string[] {
   if (i.reply === 'declined') return [`${name(i.label)}: choosing another time`]
-  if (i.reply === 'call') return [`${name(i.label)}: no time works, call`]
+  if (i.reply === 'call') return [`${name(i.label)}: no time works, follow up`]
   if (i.reply === 'accepted') return []
   if (i.notice === 'unreachable') return [`${name(i.label)}: no Telegram, call`]
   if (i.notice === 'too_late') return [`${name(i.label)}: starting now, tell them`]

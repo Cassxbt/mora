@@ -107,7 +107,7 @@ export class TelegramBot implements NoticePort {
       this.#journal.muteChat(message!.chat.id)
       await this.#api('sendMessage', {
         chat_id: message!.chat.id,
-        text: `Done. Mora won't message you any more. Your bookings with ${this.#stylist} are unchanged, and ${this.#stylist} will call you about any change.`,
+        text: `Done. Mora won't message you any more. Your bookings with ${this.#stylist} are unchanged; if one has to move, you won't hear it here. Press Start to turn messages back on.`,
       })
       return
     }
@@ -135,6 +135,11 @@ export class TelegramBot implements NoticePort {
         chat_id: chatId,
         text: `You're linked to your booking with ${this.#stylist}. If ${this.#stylist} runs late, the new time comes here and you can confirm it in one tap.`,
       })
+      return
+    }
+    // A client who sent /stop turns messages back on by starting the bot again.
+    if (!token && this.#journal.unmuteChat(chatId)) {
+      await this.#api('sendMessage', { chat_id: chatId, text: `Messages are back on. If ${this.#stylist} runs late, the new time comes here.` })
       return
     }
     await this.#api('sendMessage', {
@@ -206,22 +211,22 @@ export class TelegramBot implements NoticePort {
       await this.#api('answerCallbackQuery', { callback_query_id: query.id, text: 'Thanks, sent.' })
       return this.#setButtons(query, [[{ text: 'Confirmed', callback_data: 'noop' }]])
     }
-    // If free times cannot be read, the client is told a call is coming and the lens shows it.
+    // If free times cannot be read, the client is asked to get in touch and the lens shows it.
     const offer = await this.#desk?.offer(opId, eventId, query.from.id, this.#now()).catch(() => null)
     await this.#api('answerCallbackQuery', { callback_query_id: query.id, text: offer ? 'Pick a time that works.' : 'Sent.' })
     if (offer) return this.#setButtons(query, this.#offerButtons(offer))
     this.#journal.setReply(opId, eventId, 'call')
-    await this.#setButtons(query, [[{ text: `No free times. ${this.#stylist} will call you`, callback_data: 'noop' }]])
+    await this.#setButtons(query, [[{ text: `No free times. Please contact ${this.#stylist}`, callback_data: 'noop' }]])
   }
 
   async #onPick(query: CallbackQuery, offerId: string, choice: string): Promise<void> {
     if (!this.#desk) return
     const answer = (text: string) => this.#api('answerCallbackQuery', { callback_query_id: query.id, text })
-    const willCall = [[{ text: `${this.#stylist} will call you`, callback_data: 'noop' }]]
+    const contact = [[{ text: `Please contact ${this.#stylist} for another time`, callback_data: 'noop' }]]
     if (choice === 'x') {
       if (!this.#desk.decline(offerId, query.from.id)) return void (await answer('Already done.'))
-      await answer(`${this.#stylist} will call you.`)
-      return this.#setButtons(query, willCall)
+      await answer(`Noted. ${this.#stylist} can see this.`)
+      return this.#setButtons(query, contact)
     }
     const result = await this.#desk.pick(offerId, Number(choice), query.from.id, this.#now())
     switch (result.kind) {
@@ -246,8 +251,8 @@ export class TelegramBot implements NoticePort {
       case 'spent':
         return void (await answer('Already done.'))
       case 'call':
-        await answer(`${this.#stylist} will call you.`)
-        return this.#setButtons(query, willCall)
+        await answer(`Noted. ${this.#stylist} can see this.`)
+        return this.#setButtons(query, contact)
     }
   }
 
