@@ -1,0 +1,150 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { Executor } from '../src/executor.ts'
+import { Journal } from '../src/journal.ts'
+import { Mora } from '../src/mora.ts'
+import { FakeCalendar, FakeNotices } from './fakes.ts'
+
+const at = (hhmm: string) => Date.parse(`2026-11-27T${hhmm}:00+01:00`)
+
+function salon() {
+  const calendar = new FakeCalendar()
+  const notices = new FakeNotices()
+  const journal = new Journal(':memory:')
+  calendar.add('Anna', at('10:00'), at('11:00'))
+  calendar.add('Ben', at('11:00'), at('11:30'))
+  calendar.add('Chloe', at('11:30'), at('12:00'))
+  calendar.add('Dan', at('13:00'), at('14:00'))
+  for (const id of ['Ben', 'Chloe']) {
+    journal.enroll(`t-${id}`, id)
+    journal.bindClient(`t-${id}`, id.length)
+  }
+  const executor = new Executor(journal, calendar, notices, () => at('09:00'))
+  const mora = new Mora(calendar, executor, journal, { utcOffsetMin: 60, closing: '19:00', bufferMin: 0 })
+  return { calendar, notices, journal, mora }
+}
+
+test('overrun at 11:07: Anna assumed in chair, free at 11:10 by default', async () => {
+  const { mora } = salon()
+  const preview = await mora.preview(at('11:07'))
+  assert.equal(preview.chair, 'Anna')
+  assert.deepEqual(preview.chairOptions, ['Anna', 'Ben'])
+  assert.equal(preview.freeAt, at('11:10'))
+})
+
+test('free at 11:20: Ben and Chloe move, Dan is spared, and the lens says so', async () => {
+  const { mora } = salon()
+  const preview = await mora.preview(at('11:07'), { freeAt: at('11:20') })
+  assert.ok(preview.canSend)
+  assert.match(preview.lens, /FREE AT 11:20 {3}Anna in chair/)
+  assert.match(preview.lens, /Move 2 - spare 1/)
+  assert.match(preview.lens, /11:00 > 11:20  Ben/)
+})
+
+test('a tap applies exactly the previewed plan and the lens then shows only what needs the wearer', async () => {
+  const { mora, calendar, notices, journal } = salon()
+  const preview = await mora.preview(at('11:07'), { freeAt: at('11:20') })
+  const result = await mora.commit(at('11:08'), preview.planId, preview.freeAt, preview.chair)
+  assert.ok('op' in result && result.op.state === 'applied')
+  assert.equal(calendar.events.get('Chloe')!.start, at('11:50'))
+  assert.equal(calendar.events.get('Dan')!.start, at('13:00'))
+  assert.equal(notices.sent.length, 2)
+  journal.setReply(preview.planId, 'Ben', 'accepted')
+  journal.setReply(preview.planId, 'Chloe', 'declined')
+  assert.equal(mora.status(at('11:09')).lens, 'Moved 2. 1 confirmed.\n\nChloe: choosing another time')
+})
+
+test('a tap on an out-of-date preview writes nothing and returns the fresh one', async () => {
+  const { mora, calendar } = salon()
+  const preview = await mora.preview(at('11:07'), { freeAt: at('11:20') })
+  calendar.touch('Chloe')
+  const result = await mora.commit(at('11:08'), preview.planId, preview.freeAt, preview.chair)
+  assert.ok('stale' in result)
+  assert.equal(calendar.moves, 0)
+})
+
+test('a repeated tap replays the same operation', async () => {
+  const { mora, calendar } = salon()
+  const preview = await mora.preview(at('11:07'), { freeAt: at('11:20') })
+  await mora.commit(at('11:08'), preview.planId, preview.freeAt, preview.chair)
+  const again = await mora.commit(at('11:09'), preview.planId, preview.freeAt, preview.chair)
+  assert.ok('op' in again)
+  assert.equal(calendar.moves, 2)
+})
+
+test('the lens refuses past closing and names the client who would not fit', async () => {
+  const { mora } = salon()
+  const preview = await mora.preview(at('11:07'), { freeAt: at('18:40') })
+  assert.equal(preview.canSend, false)
+  assert.match(preview.lens, /CLOSING 19:00: Ben won't fit/)
+  assert.match(preview.lens, /Nothing will be sent/)
+})
+
+test('switching the chair to Ben leaves Ben alone', async () => {
+  const { mora } = salon()
+  const preview = await mora.preview(at('11:07'), { freeAt: at('11:40'), chair: 'Ben' })
+  assert.match(preview.lens, /Ben in chair/)
+  assert.match(preview.lens, /Move 1 - spare 1/)
+  assert.ok(!/  Ben$/m.test(preview.lens))
+  assert.equal(preview.freeAt, at('11:40'))
+})
+
+test('a preview left open past its time comes back fresh instead of moving anyone into the past', async () => {
+  const { mora, calendar } = salon()
+  const preview = await mora.preview(at('11:07'), { freeAt: at('11:10') })
+  const result = await mora.commit(at('11:12'), preview.planId, preview.freeAt, preview.chair)
+  assert.ok('stale' in result && result.stale.freeAt === at('11:15'))
+  assert.equal(calendar.moves, 0)
+})
+
+test('the "Running 20 late" preset counts from the chair\'s scheduled end', async () => {
+  const { mora } = salon()
+  const preview = await mora.preview(at('11:07'), { late: 20 })
+  assert.equal(preview.freeAt, at('11:20'))
+  assert.equal(preview.moving, 2)
+})
+
+test('the lens reopens on what still needs the wearer, and lets go once everyone confirmed', async () => {
+  const { mora, journal } = salon()
+  assert.equal(mora.status(at('11:00')).live, false)
+  const preview = await mora.preview(at('11:07'), { freeAt: at('11:20') })
+  await mora.commit(at('11:08'), preview.planId, preview.freeAt, preview.chair)
+  assert.equal(mora.status(at('11:09')).live, true)
+  journal.setReply(preview.planId, 'Ben', 'accepted')
+  journal.setReply(preview.planId, 'Chloe', 'accepted')
+  assert.equal(mora.status(at('11:09')).live, false)
+})
+
+test('calendar titles are cleaned and shortened before they reach the lens', async () => {
+  const { mora, calendar } = salon()
+  calendar.events.set('Ben', { ...calendar.events.get('Ben')!, label: 'Ben\u2019s braids \u2728 + wash and long trim' })
+  const preview = await mora.preview(at('11:07'), { freeAt: at('11:20') })
+  assert.match(preview.lens, /11:00 > 11:20  Bens braids \+$/m)
+})
+
+test('an unanswered booking drops off the lens once its time has passed', async () => {
+  const { mora, journal } = salon()
+  const preview = await mora.preview(at('11:07'), { freeAt: at('11:20') })
+  await mora.commit(at('11:08'), preview.planId, preview.freeAt, preview.chair)
+  journal.setReply(preview.planId, 'Chloe', 'declined')
+  assert.match(mora.status(at('11:30')).lens, /Chloe: choosing another time/)
+  assert.equal(mora.status(at('12:30')).live, false)
+})
+
+test('"free at 8" said in the afternoon means 8 tonight, which is past closing and refused', async () => {
+  const { mora } = salon()
+  const preview = await mora.previewHeard(at('15:00'), { freeAt: '08:00' })
+  assert.equal(preview.freeAt, at('20:00'))
+  assert.equal(preview.canSend, false)
+})
+
+test('a change stopped minutes ago reopens on the lens, then lets go', async () => {
+  const { mora, calendar } = salon()
+  const preview = await mora.preview(at('11:07'), { freeAt: at('11:20') })
+  calendar.fault = id => (id === 'Chloe' ? 'conflict' : null)
+  const result = await mora.commit(at('11:08'), preview.planId, preview.freeAt, preview.chair)
+  assert.ok('op' in result && result.op.state === 'aborted')
+  assert.equal(mora.status(at('11:12')).live, true)
+  assert.match(mora.status(at('11:12')).lens, /Nothing moved\. Nothing sent\./)
+  assert.equal(mora.status(at('11:30')).live, false)
+})
