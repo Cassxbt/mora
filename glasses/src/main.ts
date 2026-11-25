@@ -27,7 +27,8 @@ const MIN_SPEECH_BYTES = 12_800
 type Preview = { planId: string; freeAt: number; chair: string | null; chairOptions: string[]; canSend: boolean; moving: number; lens: string }
 type Status = { lens: string; live: boolean; op: { planId: string } | null }
 type CommitResult = { stale: Preview } | { op: unknown }
-type HearResult = { heard: unknown; preview?: Preview }
+// `note`: the server understood but will not guess, e.g. a time that has already passed.
+type HearResult = { heard: unknown; preview?: Preview; note?: string }
 
 const MENU = { late10: 1, late20: 2, late30: 3, switchChair: 4, refresh: 5, voice: 6 } as const
 
@@ -274,7 +275,7 @@ async function hear(): Promise<void> {
     if (ticket !== request) return
     if (!result.preview) {
       const fallback = preview ? `\n\n${preview.lens}` : ''
-      return show(preview ? 'preview' : 'error', `Didn't catch that.\nSay "twenty minutes".${fallback}`)
+      return show(preview ? 'preview' : 'error', `${result.note ?? "Didn't catch that."}\nSay "twenty minutes".${fallback}`)
     }
     preview = result.preview
     target = result.preview.freeAt

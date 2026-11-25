@@ -1,7 +1,8 @@
 // Turns what the wearer said into a delay. A strict grammar, not a model: anything outside it is
 // refused, so speech can only ever choose a time, never trigger an action on someone's booking.
 
-export type Heard = { late: number } | { freeAt: string }
+// `exact`: the wearer said am or pm, or a 24-hour time, so the clock is taken at their word.
+export type Heard = { late: number } | { freeAt: string; exact: boolean }
 
 const UNITS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen']
 const TENS: Record<string, number> = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 }
@@ -62,9 +63,9 @@ function toMinutes(words: string[]): number | null {
 // Salon hours: a bare 1 to 7 means the afternoon; "am" and "pm" are taken at their word.
 // A morning hour that has already passed is resolved against the clock by the caller.
 function toClock(hour: number, minute: number, meridiem?: string): Heard | null {
-  if (hour < 1 || hour > 23 || minute > 59) return null
+  if (hour < 1 || hour > 23 || minute > 59 || (meridiem && hour > 12)) return null
   const h = meridiem === 'pm' && hour < 12 ? hour + 12 : meridiem === 'am' && hour === 12 ? 0 : !meridiem && hour <= 7 ? hour + 12 : hour
-  return { freeAt: `${String(h).padStart(2, '0')}:${String(minute).padStart(2, '0')}` }
+  return { freeAt: `${String(h).padStart(2, '0')}:${String(minute).padStart(2, '0')}`, exact: meridiem !== undefined || hour > 12 }
 }
 
 // "forty five" -> "45", "ten" -> "10"; digits pass through.

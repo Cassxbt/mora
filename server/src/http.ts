@@ -70,7 +70,10 @@ export function serve(
           return reply(res, 503, { error: 'voice unavailable' })
         }
         const heard = parseDelay(said)
-        return reply(res, 200, heard ? { heard, preview: await mora.previewHeard(now(), heard, url.searchParams.get('chair') ?? undefined) } : { heard: null })
+        if (!heard) return reply(res, 200, { heard: null })
+        const preview = await mora.previewHeard(now(), heard, url.searchParams.get('chair') ?? undefined)
+        if (!preview) return reply(res, 200, { heard, note: `${'freeAt' in heard ? heard.freeAt : ''} has already passed.` })
+        return reply(res, 200, { heard, preview })
       }
       if (req.method === 'GET' && url.pathname === '/status') return reply(res, 200, mora.status(now()))
       reply(res, 404, { error: 'not found' })

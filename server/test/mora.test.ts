@@ -133,9 +133,9 @@ test('an unanswered booking drops off the lens once its time has passed', async 
 
 test('"free at 8" said in the afternoon means 8 tonight, which is past closing and refused', async () => {
   const { mora } = salon()
-  const preview = await mora.previewHeard(at('15:00'), { freeAt: '08:00' })
-  assert.equal(preview.freeAt, at('20:00'))
-  assert.equal(preview.canSend, false)
+  const preview = await mora.previewHeard(at('15:00'), { freeAt: '08:00', exact: false })
+  assert.equal(preview?.freeAt, at('20:00'))
+  assert.equal(preview?.canSend, false)
 })
 
 test('a change stopped minutes ago reopens on the lens, then lets go', async () => {
@@ -174,4 +174,12 @@ test('a lunch break after the cascade is not counted as a spared client', async 
   const mora = new Mora(calendar, new Executor(journal, calendar, new FakeNotices()), journal, { utcOffsetMin: 60, closing: '19:00', bufferMin: 0 })
   const preview = await mora.preview(at('11:07'), { freeAt: at('11:10') })
   assert.match(preview.lens, /Move 1 - spare 0/)
+})
+
+// Partner review M2, finding 4: "free at 8 am" said at 15:00 became 20:00.
+test('a spoken time with am or pm is never moved to the other half of the day', async () => {
+  const { mora } = salon()
+  assert.equal(await mora.previewHeard(at('15:00'), { freeAt: '08:00', exact: true }), null)
+  assert.equal((await mora.previewHeard(at('15:00'), { freeAt: '08:00', exact: false }))!.freeAt, at('20:00'))
+  assert.equal((await mora.previewHeard(at('09:00'), { freeAt: '10:00', exact: true }))!.freeAt, at('10:00'))
 })

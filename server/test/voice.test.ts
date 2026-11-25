@@ -23,10 +23,10 @@ test('spoken delays become minutes late', () => {
 })
 
 test('a spoken clock time means free at that time', () => {
-  assert.deepEqual(parseDelay('free at 3:40'), { freeAt: '15:40' })
-  assert.deepEqual(parseDelay('free at four'), { freeAt: '16:00' })
-  assert.deepEqual(parseDelay('ready at 11:15'), { freeAt: '11:15' })
-  assert.deepEqual(parseDelay('free at 9:30'), { freeAt: '09:30' })
+  assert.deepEqual(parseDelay('free at 3:40'), { freeAt: '15:40', exact: false })
+  assert.deepEqual(parseDelay('free at four'), { freeAt: '16:00', exact: false })
+  assert.deepEqual(parseDelay('ready at 11:15'), { freeAt: '11:15', exact: false })
+  assert.deepEqual(parseDelay('free at 9:30'), { freeAt: '09:30', exact: false })
 })
 
 test('anything else is not guessed at', () => {
@@ -40,21 +40,21 @@ test('more natural phrasings are understood', () => {
     ['ninety minutes', { late: 90 }],
     ['sixty minutes', { late: 60 }],
     ['two and a half hours', { late: 150 }],
-    ['free at 3 pm', { freeAt: '15:00' }],
-    ['free at 3 p.m.', { freeAt: '15:00' }],
+    ['free at 3 pm', { freeAt: '15:00', exact: true }],
+    ['free at 3 p.m.', { freeAt: '15:00', exact: true }],
     ['half past four', null],
-    ['free at half past four', { freeAt: '16:30' }],
-    ['free at four thirty', { freeAt: '16:30' }],
-    ['at 7', { freeAt: '19:00' }],
-    ['free at 10 am', { freeAt: '10:00' }],
-    ["I'll be free at four", { freeAt: '16:00' }],
-    ["I should be done by 3:40", { freeAt: '15:40' }],
+    ['free at half past four', { freeAt: '16:30', exact: false }],
+    ['free at four thirty', { freeAt: '16:30', exact: false }],
+    ['at 7', { freeAt: '19:00', exact: false }],
+    ['free at 10 am', { freeAt: '10:00', exact: true }],
+    ["I'll be free at four", { freeAt: '16:00', exact: false }],
+    ["I should be done by 3:40", { freeAt: '15:40', exact: false }],
   ]
   for (const [said, heard] of cases) assert.deepEqual(parseDelay(said), heard, said)
 })
 
 test('negations and the transcription prompt itself are never read as a time', () => {
-  for (const said of ['-20 minutes', 'minus twenty', "I am not free at 3", 'minutes, hour, half, quarter, running late, free', 'move Anna at 7']) {
+  for (const said of ['-20 minutes', 'minus twenty', "I am not free at 3", 'minutes, hour, half, quarter, running late, free', 'move Anna at 7', 'free at 13 pm']) {
     assert.equal(parseDelay(said), null, said)
   }
 })
@@ -71,4 +71,10 @@ test('silence and slips never reach the transcription service', () => {
   const held = Buffer.alloc(128_000)
   for (let i = 60_000; i < 76_000; i += 2) held.writeInt16LE(i % 4 ? 600 : -600, i)
   assert.equal(sounds(held), true)
+})
+
+test('an explicit am or pm is kept, and a 24-hour time is exact', () => {
+  assert.deepEqual(parseDelay('free at 8 am'), { freeAt: '08:00', exact: true })
+  assert.deepEqual(parseDelay('free at 8 pm'), { freeAt: '20:00', exact: true })
+  assert.deepEqual(parseDelay('free at 16:30'), { freeAt: '16:30', exact: true })
 })

@@ -52,10 +52,12 @@ export class Mora {
   }
 
   // Speech only ever picks the time; the wearer still sees the preview and taps to send.
-  async previewHeard(now: number, heard: Heard, chair?: string): Promise<Preview> {
+  // Null when the wearer named an exact time that has already passed: that is asked again, not guessed.
+  async previewHeard(now: number, heard: Heard, chair?: string): Promise<Preview | null> {
     if ('late' in heard) return this.preview(now, { late: heard.late, chair })
-    // "Free at 8" said at 3 pm means 8 tonight, not this morning.
     const said = atClock(this.#midnight(now), heard.freeAt)
+    if (said < now && heard.exact) return null
+    // A bare "free at 8" said at 3 pm means 8 tonight, not this morning.
     const freeAt = said < now && said - this.#midnight(now) < 12 * 3_600_000 ? said + 12 * 3_600_000 : said
     return this.preview(now, { freeAt, chair })
   }
