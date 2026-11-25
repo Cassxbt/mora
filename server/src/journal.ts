@@ -81,6 +81,13 @@ export class Journal {
         created_at INTEGER NOT NULL,
         used INTEGER NOT NULL DEFAULT 0
       );
+      CREATE TABLE IF NOT EXISTS bookings (
+        token TEXT PRIMARY KEY,
+        chat_id INTEGER NOT NULL,
+        slot_start INTEGER NOT NULL,
+        slot_end INTEGER NOT NULL,
+        created_at INTEGER NOT NULL
+      );
       CREATE TABLE IF NOT EXISTS clients (
         token TEXT PRIMARY KEY,
         event_id TEXT NOT NULL UNIQUE,
@@ -232,6 +239,41 @@ export class Journal {
       | { event_id: string }
       | undefined
     return row?.event_id ?? null
+  }
+
+  // A self-booking is written down before the calendar is asked to create it, so a crash or a
+  // lost reply in between is settled by finding the event that carries this token.
+  reserveBooking(token: string, chatId: number, slot: { start: number; end: number }, now: number): void {
+    this.#db.prepare('INSERT INTO bookings (token, chat_id, slot_start, slot_end, created_at) VALUES (?, ?, ?, ?, ?)').run(token, chatId, slot.start, slot.end, now)
+  }
+
+  // The event exists: link it to the client and close the reservation in one step.
+  settleBooking(token: string, eventId: string | null): void {
+    this.#db.exec('BEGIN IMMEDIATE')
+    try {
+      const row = this.#db.prepare('DELETE FROM bookings WHERE token = ? RETURNING chat_id').get(token) as { chat_id: number } | undefined
+      if (row && eventId) {
+        this.#db.prepare('INSERT INTO clients (token, event_id, chat_id) VALUES (?, ?, ?)').run(token, eventId, row.chat_id)
+      }
+      this.#db.exec('COMMIT')
+    } catch (error) {
+      this.#db.exec('ROLLBACK')
+      throw error
+    }
+  }
+
+  unsettledBookings(before: number): Array<{ token: string; chatId: number; slot: { start: number; end: number } }> {
+    const rows = this.#db.prepare('SELECT * FROM bookings WHERE created_at < ?').all(before) as Array<Record<string, never>>
+    return rows.map(r => ({ token: r.token, chatId: r.chat_id, slot: { start: r.slot_start, end: r.slot_end } }))
+  }
+
+  pendingBookingFor(chatId: number): number | null {
+    const row = this.#db.prepare('SELECT slot_start FROM bookings WHERE chat_id = ?').get(chatId) as { slot_start: number } | undefined
+    return row?.slot_start ?? null
+  }
+
+  unmuteChat(chatId: number): boolean {
+    return this.#db.prepare('UPDATE clients SET muted = 0 WHERE chat_id = ? AND muted = 1').run(chatId).changes > 0
   }
 
   enroll(token: string, eventId: string): void {

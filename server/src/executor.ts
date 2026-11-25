@@ -1,7 +1,8 @@
 import type { Item, Journal, Operation, Origin } from './journal.ts'
 import type { Move, Slot } from './planner.ts'
 
-export type CalendarEvent = { id: string; start: number; end: number; etag: string; movable: boolean; label: string }
+// `booking`: the id a client's self-booking was saved under before the event was created.
+export type CalendarEvent = { id: string; start: number; end: number; etag: string; movable: boolean; label: string; booking?: string }
 
 export type MoveResult = { ok: true; etag: string } | { ok: false; status: number }
 
@@ -11,7 +12,7 @@ export interface CalendarPort {
   get(eventId: string): Promise<CalendarEvent | null>
   list(from: number, to: number): Promise<CalendarEvent[]>
   move(eventId: string, to: Slot, etag: string): Promise<MoveResult>
-  create(label: string, slot: Slot): Promise<CalendarEvent>
+  create(label: string, slot: Slot, booking?: string): Promise<CalendarEvent>
   remove(eventId: string): Promise<void>
 }
 

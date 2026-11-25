@@ -6,7 +6,7 @@ import { atClock, DAY_MS, localMidnight } from './time.ts'
 
 // The client's side of Mora: when a new time does not suit them, they pick another one
 // themselves, and it goes through the same guarded write as the stylist's change.
-// Every outcome is explicit, and whenever a client is told "Sam will call you",
+// Every outcome is explicit, and whenever a client is asked to contact the stylist,
 // the stylist's lens says so too.
 
 export type DeskSettings = { utcOffsetMin: number; opening: string; closing: string; bufferMin: number; serviceMin: number }
@@ -33,6 +33,8 @@ const LEAD_MS = 30 * 60_000
 const STEP_MS = 5 * 60_000
 // Three booking offers a minute is plenty for a person and useless for a script.
 const BOOKING_OFFERS_PER_MINUTE = 3
+// Longer than a create can take with its connection retries.
+const SETTLE_AFTER_MS = 2 * 60_000
 
 export class FrontDesk {
   readonly #calendar: CalendarPort
@@ -82,30 +84,45 @@ export class FrontDesk {
       const existing = await this.#upcomingBooking(chatId, now)
       if (existing !== null) return { kind: 'already', start: existing }
       if ((await this.#calendar.list(slot.start - pad, slot.end + pad)).length > 0) return null
-      const event = await this.#createOrFind(name, slot)
       const token = randomBytes(12).toString('base64url')
-      this.#journal.enroll(token, event.id)
-      this.#journal.bindClient(token, chatId)
+      this.#journal.reserveBooking(token, chatId, slot, now)
+      const event = await this.#createOrFind(name, slot, token)
+      this.#journal.settleBooking(token, event.id)
       return { kind: 'booked', slot }
     })
     return outcome ?? this.openBooking(chatId, now)
   }
 
-  // A lost reply to "create" may still have created the event: look before booking twice.
-  async #createOrFind(name: string, slot: Slot): Promise<CalendarEvent> {
+  // A lost reply to "create" may still have created the event: look for this booking's token
+  // before booking twice. If neither answers, recovery settles it once the calendar does.
+  async #createOrFind(name: string, slot: Slot, token: string): Promise<CalendarEvent> {
     try {
-      return await this.#calendar.create(name, slot)
+      return await this.#calendar.create(name, slot, token)
     } catch (error) {
-      const landed = (await this.#calendar.list(slot.start, slot.end)).find(
-        e => e.start === slot.start && e.end === slot.end && e.label === name && e.movable,
-      )
+      const landed = (await this.#calendar.list(slot.start, slot.end)).find(e => e.booking === token)
       if (landed) return landed
       throw error
     }
   }
 
-  // One calendar read, whatever the client's booking history.
+  // Self-bookings interrupted between saving the reservation and linking the event. Each one
+  // either has an event carrying its token, which is linked to the client now, or never reached
+  // the calendar and is dropped. Only reservations older than any create still in flight count.
+  async recover(now: number): Promise<void> {
+    const stuck = this.#journal.unsettledBookings(now - SETTLE_AFTER_MS)
+    if (stuck.length === 0) return
+    await this.#executor.exclusive(async () => {
+      for (const { token, slot } of stuck) {
+        const event = (await this.#calendar.list(slot.start, slot.end)).find(e => e.booking === token)
+        this.#journal.settleBooking(token, event?.id ?? null)
+      }
+    })
+  }
+
+  // One calendar read, whatever the client's booking history. A booking still being settled counts.
   async #upcomingBooking(chatId: number, now: number): Promise<number | null> {
+    const pending = this.#journal.pendingBookingFor(chatId)
+    if (pending !== null) return pending
     const mine = new Set(this.#journal.eventsFor(chatId))
     if (mine.size === 0) return null
     const ahead = await this.#calendar.list(now, now + 2 * DAY_MS)

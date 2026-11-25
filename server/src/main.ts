@@ -18,7 +18,8 @@ const desk = new FrontDesk(calendar, executor, journal, config)
 
 // Recovery retries until the calendar answers: a booking left mid-change must not wait for a reboot.
 const RECOVER_EVERY_MS = 60_000
-const recover = () => executor.recover().catch(error => console.error('recovery deferred', error))
+const recover = () =>
+  Promise.all([executor.recover(), desk.recover(Date.now())]).catch(error => console.error('recovery deferred', error))
 await recover()
 setInterval(recover, RECOVER_EVERY_MS)
 bot.start(desk)

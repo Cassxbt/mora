@@ -64,13 +64,13 @@ export class GoogleCalendar implements CalendarPort {
     return { ok: true, etag: ((await res.json()) as GoogleEvent).etag }
   }
 
-  async create(label: string, slot: Slot): Promise<CalendarEvent> {
+  async create(label: string, slot: Slot, booking?: string): Promise<CalendarEvent> {
     const res = await this.#call('POST', `${API}?sendUpdates=none`, {
       body: {
         summary: label,
         start: { dateTime: new Date(slot.start).toISOString() },
         end: { dateTime: new Date(slot.end).toISOString() },
-        extendedProperties: { private: { mora: '1', label } },
+        extendedProperties: { private: { mora: '1', label, ...(booking ? { booking } : {}) } },
       },
     })
     return toEvent((await this.#json(res)) as GoogleEvent, this.#utcOffsetMin)!
@@ -131,6 +131,7 @@ function toEvent(event: GoogleEvent, utcOffsetMin: number): CalendarEvent | null
     end,
     movable: own?.mora === '1',
     label: own?.label ?? event.summary ?? 'Busy',
+    booking: own?.booking,
   }
 }
 

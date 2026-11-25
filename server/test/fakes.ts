@@ -32,8 +32,8 @@ export class FakeCalendar implements CalendarPort {
     return [...this.events.values()].filter(e => e.start < to && from < e.end).map(e => ({ ...e }))
   }
 
-  async create(label: string, slot: Slot) {
-    const event = { ...this.add(`${label}-${this.events.size}`, slot.start, slot.end), label }
+  async create(label: string, slot: Slot, booking?: string) {
+    const event = { ...this.add(`${label}-${this.events.size}`, slot.start, slot.end), label, booking }
     this.events.set(event.id, event)
     return { ...event }
   }
