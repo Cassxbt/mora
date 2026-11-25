@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Cassxbt/mora/actions/workflows/ci.yml/badge.svg)](https://github.com/Cassxbt/mora/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Tests](https://img.shields.io/badge/tests-101%20passing-10b981)
+![Tests](https://img.shields.io/badge/tests-104%20passing-10b981)
 ![Eval](https://img.shields.io/badge/labelled%20days-32%2F32-10b981)
 ![Even G2](https://img.shields.io/badge/Even%20G2-Even%20Hub%20SDK%200.0.16-111111)
 ![Google Calendar](https://img.shields.io/badge/Google%20Calendar-API-4285F4)
@@ -22,7 +22,7 @@
 | **Site** with a live demo that runs Mora's real planner in your browser | [35-176-108-9.sslip.io](https://35-176-108-9.sslip.io) |
 | **Proof page**: live checks against the running server, and the evaluation recomputed in your browser | [35-176-108-9.sslip.io/proof](https://35-176-108-9.sslip.io/proof) |
 | **Be a client**: book yourself into the demo salon on Telegram | [Open the bot](https://t.me/hu_preflight_2511_bot?start=book) |
-| **Be the stylist**: the glasses app in the official Even Hub simulator, against the hosted server | `npx @evenrealities/evenhub-simulator "https://35-176-108-9.sslip.io/lens/?pair=CODE"` (pairing code in the submission) |
+| **Be the stylist**: the glasses app in the official Even Hub simulator, against the hosted server (pairing code `554773`, for the demo salon only) | `npm i @evenrealities/evenhub-simulator@0.9.5 && node node_modules/@evenrealities/evenhub-simulator/bin/index.js "https://35-176-108-9.sslip.io/lens/?pair=554773"` |
 | **Tracks** | 04 AI Assistants & Work (Google Calendar) · 01 Messaging & News (Telegram) · Best Telegram integration |
 
 **Team:** cassxbt ([@Cassxbt](https://github.com/Cassxbt)).
@@ -167,7 +167,7 @@ Privacy design, data stored and data flows: [`docs/PRIVACY.md`](docs/PRIVACY.md)
 ```bash
 npm ci && npm ci --prefix glasses
 npm run typecheck     # server, glasses and site, strict TypeScript
-npm test              # 86 server + 15 glasses tests, no network needed
+npm test              # 89 server + 15 glasses tests, no network needed
 npm run eval          # 32 labelled salon days vs. "push everyone back"
 ```
 
@@ -180,14 +180,14 @@ npm run connect:google                 # once: sign in as the stylist, saves .ke
 npm run server                         # prints a 6-digit pairing code
 npm run seed                           # optional: a test day with client links
 npm run dev --prefix glasses           # the glasses app
-npx --prefix glasses evenhub-simulator "http://localhost:5173/?pair=<code>"
+npm run simulate --prefix glasses -- "http://localhost:5173/?pair=<code>"
 ```
 
 ## Project layout
 
 ```
 server/src   planner · executor · journal · front desk · Google · Telegram · voice · HTTP
-server/test  86 tests: planner invariants, fault injection, client flows, voice grammar, HTTP access
+server/test  89 tests: planner invariants, fault injection, client flows, voice grammar, HTTP access
 glasses/     Even Hub app (Vite + SDK) and 15 tests that drive the real bundle on a virtual clock
 eval/        32 labelled salon days and the scoring shared with the site
 site/        judge site and proof page, built from the same code
