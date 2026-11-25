@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.keys/
+*.db
+*.db-*
+.env
+.seed.json
+**/test/.build/
+*.ehpk
+*.log
+*.pem
+.env.*
+!.env.example
+.DS_Store
