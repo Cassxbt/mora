@@ -1,0 +1,33 @@
+import { randomBytes, randomInt } from 'node:crypto'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+const env = (name: string, fallback: string) => process.env[name] ?? fallback
+const keys = env('MORA_KEYS', '.keys')
+const readKey = (file: string) => readFileSync(join(keys, file), 'utf8').trim()
+
+export const config = {
+  port: Number(env('MORA_PORT', '8787')),
+  db: env('MORA_DB', 'mora.db'),
+  stylist: env('MORA_STYLIST', 'Sam'),
+  // One salon, one fixed UTC offset in minutes (choose a zone without daylight saving, or update it when the clocks change).
+  utcOffsetMin: Number(env('MORA_UTC_OFFSET_MIN', '60')),
+  opening: env('MORA_OPENING', '09:00'),
+  closing: env('MORA_CLOSING', '19:00'),
+  bufferMin: Number(env('MORA_BUFFER_MIN', '0')),
+  // Length of a booking a client makes themselves.
+  serviceMin: Number(env('MORA_SERVICE_MIN', '45')),
+  // The glasses app trades a one-time pairing code, shown here at startup, for this key.
+  deviceKey: () => {
+    const path = join(keys, 'device_key')
+    if (!existsSync(path)) writeFileSync(path, randomBytes(24).toString('base64url'), { mode: 0o600 })
+    return readKey('device_key')
+  },
+  pairCode: env('MORA_PAIR_CODE', String(randomInt(100_000, 1_000_000))),
+  google: () => ({
+    client: JSON.parse(readKey('google_client.json')).installed as { client_id: string; client_secret: string },
+    refreshToken: JSON.parse(readKey('google_token.json')).refresh_token as string,
+  }),
+  telegramToken: () => readKey('telegram_token'),
+  openaiKey: () => readKey('openai_key'),
+}
