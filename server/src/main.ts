@@ -45,17 +45,24 @@ const revision = existsSync('REVISION') ? readFileSync('REVISION', 'utf8').trim(
 const startedAt = Date.now()
 const HEALTH_TTL_MS = 30_000
 let health: { at: number; body: Promise<unknown> } | null = null
-const timed = async (check: () => Promise<unknown>) => {
+// Each provider gets 5 seconds and one retry, so a single dropped packet does not show as an outage.
+const CHECK_TIMEOUT_MS = 5_000
+const attempt = (name: string, check: () => Promise<unknown>) =>
+  Promise.race([check(), new Promise((_, reject) => setTimeout(() => reject(new Error('timed out')), CHECK_TIMEOUT_MS))]).then(
+    result => result !== false,
+    error => (console.warn(`health: ${name} failed`, error instanceof Error ? error.message : error), false),
+  )
+const timed = async (name: string, check: () => Promise<unknown>) => {
   const start = Date.now()
-  const ok = await check().then(result => result !== false, () => false)
+  const ok = (await attempt(name, check)) || (await attempt(name, check))
   return { ok, ms: Date.now() - start }
 }
 const checkHealth = async () => ({
   revision,
   startedAt,
   checkedAt: Date.now(),
-  calendar: await timed(() => calendar.list(Date.now(), Date.now() + 60_000)),
-  telegram: await timed(() => bot.alive()),
+  calendar: await timed('calendar', () => calendar.list(Date.now(), Date.now() + 60_000)),
+  telegram: await timed('telegram', () => bot.alive()),
   voice: voice !== null,
   recovery: lastRecovery,
 })

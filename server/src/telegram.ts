@@ -70,12 +70,12 @@ export class TelegramBot implements NoticePort {
     void this.#loop()
   }
 
-  // Cancels the open long poll too, so shutdown never waits on Telegram.
   // The bot token still works and Telegram answers: used by the public health check.
   async alive(): Promise<boolean> {
     return (await this.#api('getMe', {}).catch(() => null))?.ok === true
   }
 
+  // Cancels the open long poll too, so shutdown never waits on Telegram.
   stop(): void {
     this.#running = false
     this.#stopping.abort()
