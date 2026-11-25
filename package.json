@@ -8,16 +8,18 @@
   "scripts": {
     "server": "node --env-file-if-exists=.env --experimental-strip-types --disable-warning=ExperimentalWarning server/src/main.ts",
     "test": "npm run test:server && npm run test:glasses",
-    "typecheck": "tsc --noEmit -p server && tsc --noEmit -p glasses",
+    "typecheck": "tsc --noEmit -p server && tsc --noEmit -p glasses && tsc --noEmit -p site",
     "seed": "node --env-file-if-exists=.env --experimental-strip-types --disable-warning=ExperimentalWarning scripts/seed-day.ts",
     "drill:interrupt": "node --env-file-if-exists=.env --experimental-strip-types --disable-warning=ExperimentalWarning scripts/interrupt-drill.ts",
     "eval": "node --experimental-strip-types --disable-warning=ExperimentalWarning eval/run.ts",
     "test:server": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test --test-force-exit server/test/*.test.ts",
     "test:glasses": "npm --prefix glasses test",
-    "connect:google": "node --env-file-if-exists=.env --experimental-strip-types --disable-warning=ExperimentalWarning scripts/connect-google.ts"
+    "connect:google": "node --env-file-if-exists=.env --experimental-strip-types --disable-warning=ExperimentalWarning scripts/connect-google.ts",
+    "build:site": "node --experimental-strip-types --disable-warning=ExperimentalWarning site/build.ts"
   },
   "devDependencies": {
     "@types/node": "22.20.7",
+    "esbuild": "0.21.5",
     "typescript": "5.9.3"
   }
 }
