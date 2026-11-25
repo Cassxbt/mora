@@ -5,6 +5,8 @@
 set -euo pipefail
 : "${MORA_SSH:?ubuntu@host}" "${MORA_HOST:?public hostname}"
 KEY=${MORA_SSH_KEY:-.keys/lightsail_ed25519}
+# What runs must be exactly the commit it reports.
+git diff --quiet HEAD || { echo "Commit or stash your changes first: deploy ships HEAD." >&2; exit 1; }
 ssh_() { ssh -i "$KEY" "$MORA_SSH" "$@"; }
 
 VITE_MORA_API="https://$MORA_HOST" npm run build --prefix glasses

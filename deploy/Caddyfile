@@ -1,6 +1,13 @@
 # One HTTPS origin: the judge site at /, the glasses app at /lens/, the API behind both.
 {$MORA_HOST} {
 	encode gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+	redir /proof/ /proof
 	@api path /pair /preview /commit /hear /status /health
 	handle @api {
 		reverse_proxy 127.0.0.1:8787
