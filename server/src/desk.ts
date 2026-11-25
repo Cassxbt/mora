@@ -87,6 +87,13 @@ export class FrontDesk {
       const token = randomBytes(12).toString('base64url')
       this.#journal.reserveBooking(token, chatId, slot, now)
       const event = await this.#createOrFind(name, slot, token)
+      // Something booked outside Mora (a walk-in, a hand edit) may have landed while this was
+      // being created. Then this booking is taken back and the client is offered the next times.
+      const clash = (await this.#calendar.list(slot.start - pad, slot.end + pad)).some(e => e.id !== event.id)
+      if (clash && (await this.#calendar.remove(event.id).then(() => true, () => false))) {
+        this.#journal.settleBooking(token, null)
+        return null
+      }
       this.#journal.settleBooking(token, event.id)
       return { kind: 'booked', slot }
     })

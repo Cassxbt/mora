@@ -26,6 +26,7 @@ test('a self-booking interrupted after the calendar accepted it is linked to its
   assert.equal(journal.chatFor(event.id), null, 'a create may still be in flight: too early to settle')
   await desk.recover(NOW + 3 * 60_000)
   assert.equal(journal.chatFor(event.id), 77)
+  assert.equal(journal.lastClientActivity().selfBooking, NOW, 'the proof page shows when the last self-booking happened')
   assert.deepEqual(journal.unsettledBookings(Infinity), [])
 })
 
@@ -78,4 +79,23 @@ test('a chat that sent /stop while its booking was being saved stays muted once 
   assert.equal(journal.chatFor(event.id), null)
   assert.equal(journal.unmuteChat(81), true)
   assert.equal(journal.chatFor(event.id), 81)
+})
+
+// Partner review M3: a walk-in lands in the slot while the self-booking is being created.
+test('a walk-in booked during a self-booking takes the slot; the client is offered the next times', async () => {
+  const { calendar, journal, desk } = world()
+  const offer = await desk.openBooking(82, NOW)
+  assert.equal(offer.kind, 'offer')
+  if (offer.kind !== 'offer') return
+  const picked = offer.offer.slots[0]
+  const create = calendar.create.bind(calendar)
+  calendar.create = async (...args) => {
+    calendar.add('walk-in', picked.start, picked.end, false)
+    return create(...args)
+  }
+  const result = await desk.book(offer.offer.id, 0, 82, 'Sam', NOW)
+  assert.equal(result.kind, 'offer')
+  assert.deepEqual([...calendar.events.values()].filter(e => e.booking), [])
+  assert.equal(journal.eventsFor(82).length, 0)
+  assert.deepEqual(journal.unsettledBookings(Infinity), [])
 })

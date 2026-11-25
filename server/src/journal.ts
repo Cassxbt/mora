@@ -93,9 +93,13 @@ export class Journal {
         token TEXT PRIMARY KEY,
         event_id TEXT NOT NULL UNIQUE,
         chat_id INTEGER,
-        muted INTEGER NOT NULL DEFAULT 0
+        muted INTEGER NOT NULL DEFAULT 0,
+        booked_at INTEGER
       );
     `)
+    // Journals created before self-bookings were timestamped gain the column in place.
+    const columns = this.#db.prepare('PRAGMA table_info(clients)').all() as Array<{ name: string }>
+    if (!columns.some(c => c.name === 'booked_at')) this.#db.exec('ALTER TABLE clients ADD COLUMN booked_at INTEGER')
   }
 
   // The idempotency lock, taken atomically before any provider is touched: a plan has at most
@@ -252,9 +256,13 @@ export class Journal {
   settleBooking(token: string, eventId: string | null): void {
     this.#db.exec('BEGIN IMMEDIATE')
     try {
-      const row = this.#db.prepare('DELETE FROM bookings WHERE token = ? RETURNING chat_id, muted').get(token) as { chat_id: number; muted: number } | undefined
+      const row = this.#db.prepare('DELETE FROM bookings WHERE token = ? RETURNING chat_id, muted, created_at').get(token) as
+        | { chat_id: number; muted: number; created_at: number }
+        | undefined
       if (row && eventId) {
-        this.#db.prepare('INSERT INTO clients (token, event_id, chat_id, muted) VALUES (?, ?, ?, ?)').run(token, eventId, row.chat_id, row.muted)
+        this.#db
+          .prepare('INSERT INTO clients (token, event_id, chat_id, muted, booked_at) VALUES (?, ?, ?, ?, ?)')
+          .run(token, eventId, row.chat_id, row.muted, row.created_at)
       }
       this.#db.exec('COMMIT')
     } catch (error) {
@@ -271,6 +279,14 @@ export class Journal {
   pendingBookingFor(chatId: number): number | null {
     const row = this.#db.prepare('SELECT slot_start FROM bookings WHERE chat_id = ?').get(chatId) as { slot_start: number } | undefined
     return row?.slot_start ?? null
+  }
+
+  // For the public proof page: when the last client booked themselves, and when a client last
+  // picked a new time. Timestamps only.
+  lastClientActivity(): { selfBooking: number | null; clientPick: number | null } {
+    const booked = this.#db.prepare('SELECT MAX(booked_at) AS t FROM clients').get() as { t: number | null }
+    const pick = this.#db.prepare("SELECT MAX(created_at) AS t FROM operations WHERE origin = 'client' AND state = 'applied'").get() as { t: number | null }
+    return { selfBooking: booked.t, clientPick: pick.t }
   }
 
   unmuteChat(chatId: number): boolean {
