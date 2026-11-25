@@ -1,0 +1,46 @@
+# Privacy and safety design
+
+Mora handles a stylist's calendar and their clients' chats. The design rule is simple: keep the least that still lets the stylist act, and never act on someone's booking without a tap from a person entitled to make it.
+
+## Who can change what
+
+| Actor | Can | Cannot |
+|---|---|---|
+| Stylist, on the glasses | Move the bookings the delay reaches, after seeing the exact preview and letting a 3-second "tap to stop" window pass | Send anything by voice alone: speech only sets the time on the preview |
+| Client, on Telegram | Confirm their own new time, pick another free time for their own booking, book one new time, `/stop` | Touch anyone else's booking. A reply is bound to one booking, one change and one chat; a forwarded button does nothing for another account, and a link belongs to the first account that presses Start on it |
+| Anyone on Telegram | Ask the bot for free times and book one appointment under their Telegram first name. At most one upcoming booking per account and 3 offers a minute | Touch any existing booking, or read anyone else's |
+| Anyone else | Nothing | The server answers only a paired device; pairing codes are rate-limited (5 tries a minute) |
+
+## What Mora stores
+
+One SQLite file on the stylist's own server (`mora.db`):
+
+- **Schedule changes**: which bookings moved, from when to when, the calendar version each change was checked against, and each client's reply. The client's label is whatever the stylist titled the booking.
+- **Client links**: a random token, the booking it belongs to, the client's Telegram chat id once they press Start, and whether they sent `/stop`. A link binds to one chat only.
+- **Open time offers**: the free times offered to a client, single use, valid 15 minutes, deleted after a day.
+
+Mora does **not** store message text, phone numbers, Telegram usernames or audio (OpenAI's own API data retention applies to the clip it transcribes). A self-booking client's Telegram first name becomes the calendar entry's title, so the stylist knows who is coming. Silence and very short audio are discarded before any transcription request is made.
+
+## Where data goes
+
+| Service | What it receives | Why |
+|---|---|---|
+| Google Calendar (the stylist's own account) | Reads today and tomorrow. Changes only start and end times, conditionally (`If-Match`) and silently (`sendUpdates=none`). Creates an entry only when a client books themselves | The calendar stays the source of truth |
+| Telegram Bot API | The new time and two buttons, sent only to clients who pressed Start on their own link. Free times, sent to anyone who asks the bot to book | Telegram is how clients answer and book |
+| OpenAI transcription (`whisper-1`), optional | What the glasses' microphones hear while the stylist holds the temple, or for 4 seconds after "Say how late", sent once. That can include nearby voices | Turning "twenty minutes" into a number |
+
+No AI reads clients' messages or drafts anything to them. Every word a client receives is a fixed template. Voice is parsed by a strict grammar, not a model, so speech can only ever choose a time.
+
+## Clients stay in control
+
+- Nobody is messaged unless they tapped their own link and pressed Start (Telegram enforces this too).
+- `/stop` ends all messages about existing bookings and cancels the chat's open offers at once; pressing Start on their link again resumes them. The chat id stays tied to the client's existing bookings, muted, for two reasons: nobody else can claim those booking links, and the one-booking-per-client limit still holds. Anything the client had not settled shows on the stylist's lens as "call".
+- A client who cannot be reached is never silently dropped: the lens tells the stylist to call.
+
+## Known limits
+
+- Single salon, single server. There is no multi-tenant isolation because there is only one tenant.
+- The journal is not pruned automatically yet. It holds only the fields above.
+- The glasses talk to the server over the network the app manifest whitelists, which is `http://localhost:8787` today. A physical G2 needs the hosted HTTPS address in `glasses/app.json`.
+- The device key does not rotate, and the pairing limit is global, so anyone who can reach the port can delay pairing (never bypass it).
+- A self-booking's calendar title is the client's Telegram first name, which they choose.
