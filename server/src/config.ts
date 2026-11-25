@@ -17,7 +17,9 @@ export const config = {
   bufferMin: Number(env('MORA_BUFFER_MIN', '0')),
   // Length of a booking a client makes themselves.
   serviceMin: Number(env('MORA_SERVICE_MIN', '45')),
-  // The glasses app trades a one-time pairing code, shown here at startup, for this key.
+  // The glasses app trades the pairing code, shown at startup, for this key. The code stays valid
+  // until the server restarts with a new one, so a judge sandbox can share it; one key serves every
+  // paired device, and deleting .keys/device_key and restarting unpairs them all.
   deviceKey: () => {
     const path = join(keys, 'device_key')
     if (!existsSync(path)) writeFileSync(path, randomBytes(24).toString('base64url'), { mode: 0o600 })

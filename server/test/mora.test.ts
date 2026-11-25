@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Executor } from '../src/executor.ts'
 import { Journal } from '../src/journal.ts'
+import { statusLens } from '../src/lens.ts'
 import { Mora } from '../src/mora.ts'
 import { FakeCalendar, FakeNotices } from './fakes.ts'
 
@@ -182,4 +183,11 @@ test('a spoken time with am or pm is never moved to the other half of the day', 
   assert.equal(await mora.previewHeard(at('15:00'), { freeAt: '08:00', exact: true }), null)
   assert.equal((await mora.previewHeard(at('15:00'), { freeAt: '08:00', exact: false }))!.freeAt, at('20:00'))
   assert.equal((await mora.previewHeard(at('09:00'), { freeAt: '10:00', exact: true }))!.freeAt, at('10:00'))
+})
+
+test('a client who picks a time tomorrow shows as tomorrow on the lens', () => {
+  const journal = new Journal(':memory:')
+  const { opId } = journal.claim('p1', 0, [{ id: 'Chloe', label: 'Chloe', from: { start: at('16:00'), end: at('16:30') }, to: { start: at('09:00') + 86_400_000, end: at('09:30') + 86_400_000 }, etag: '"1"' }], at('15:00'), 'client')
+  journal.setOperation(opId, 'applied')
+  assert.match(statusLens(journal.operation(opId), [], 60), /Chloe picked tomorrow 09:00 instead/)
 })

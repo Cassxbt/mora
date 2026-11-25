@@ -2,6 +2,7 @@
 // ASCII only: the glasses font is not guaranteed to carry symbols.
 import type { Item, Operation } from './journal.ts'
 import type { Appointment, Plan } from './planner.ts'
+import { localMidnight } from './time.ts'
 
 // Calendar titles are free text: keep them short and printable on the lens.
 const printable = (text: string) =>
@@ -69,7 +70,8 @@ function current(op: Operation, offsetMin: number): string[] {
   }
   if (op.origin === 'client' && op.state === 'applied') {
     const [item] = op.items
-    return [`${name(item.label)} picked ${clock(item.toStart, offsetMin)} instead`]
+    const tomorrow = localMidnight(item.toStart, offsetMin) > localMidnight(op.createdAt, offsetMin)
+    return [`${name(item.label)} picked ${tomorrow ? 'tomorrow ' : ''}${clock(item.toStart, offsetMin)} instead`]
   }
   if (op.state === 'applying') {
     const done = `${op.items.filter(i => i.calendar === 'written').length}/${op.items.length} moved`

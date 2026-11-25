@@ -16,7 +16,7 @@
     },
     {
       "name": "g2-microphone",
-      "desc": "Hears how late you are running while you hold the temple or choose Say how late. The audio is transcribed once and never stored."
+      "desc": "Hears how late you are running while you hold the temple or choose Say how late. The audio is transcribed once; Mora never stores it."
     }
   ],
   "supported_languages": [
