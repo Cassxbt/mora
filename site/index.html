@@ -66,7 +66,7 @@
   <div class="head">
     <p class="eyebrow">02 / Live</p>
     <h2>Drag the delay. Watch who it reaches.</h2>
-    <p class="note">This runs Mora's own planner, lens copy and client message template in your browser, on a sample day: the same modules the server imports.</p>
+    <p class="note">This runs Mora's own planner, lens copy and client messages in your browser, on a sample day: the same modules the server imports. Answer as a client on the right: confirm, or ask for another time and pick one, then watch what reaches the lens.</p>
   </div>
   <label class="slider">
     <span>Anna runs over by <output id="late-value">20</output> min</span>
@@ -154,9 +154,10 @@
     </article>
     <article>
       <h3>Be the stylist</h3>
-      <p>Run the official Even Hub simulator against this server. The pairing code is in the submission.</p>
-      <pre class="cmd">npx @evenrealities/evenhub-simulator \
-  "{{origin}}/lens/?pair=CODE"</pre>
+      <p>Run the official Even Hub simulator against this server. Pairing code <code>554773</code>, for the demo salon only.</p>
+      <pre class="cmd">npm i @evenrealities/evenhub-simulator@0.9.5
+node node_modules/@evenrealities/evenhub-simulator/bin/index.js \
+  "{{origin}}/lens/?pair=554773"</pre>
     </article>
     <article>
       <h3>Check the claims</h3>

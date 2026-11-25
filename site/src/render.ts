@@ -19,7 +19,7 @@ export function phoneHtml(s: Scene): string {
   if (s.messages.length === 0) return `<li class="quiet">On time. Nobody is messaged.</li>`
   const messages = s.messages.map(
     m =>
-      `<li><span class="to">To ${m.name}</span><p>${m.text.replace('\n', '<br>')}</p><span class="buttons"><b>That works</b><b>Need another time</b></span></li>`,
+      `<li data-client="${m.name}"><span class="to">To ${m.name}</span><p>${m.text.replace('\n', '<br>')}</p><span class="buttons"><button type="button" data-accept>That works</button><button type="button" data-decline>Need another time</button></span></li>`,
   )
   const quiet = s.spared.map(name => `<li class="quiet">${name}: the delay never reaches them. No message.</li>`)
   return [...messages, ...quiet].join('')

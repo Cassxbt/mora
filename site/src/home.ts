@@ -1,4 +1,4 @@
-import { scene } from './demo.ts'
+import { choices, picked, scene, when } from './demo.ts'
 import { dayHtml, phoneHtml } from './render.ts'
 
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!
@@ -25,8 +25,40 @@ function renderDemo(lateMin: number): void {
   $('#demo-phone').innerHTML = phoneHtml(s)
 }
 
-typeLens($('#hero-lens'), scene(20).lens)
+// The client's side of the demo: confirm, or ask for another time and pick one. The pick runs
+// through the planner's free-slot search, and the lens shows what the stylist would now read.
+$('#demo-phone').addEventListener('click', event => {
+  const button = (event.target as HTMLElement).closest('button')
+  const bubble = button?.closest<HTMLElement>('[data-client]')
+  if (!button || !bubble) return
+  const name = bubble.dataset.client!
+  const lateMin = Number(slider.value)
+  if (button.hasAttribute('data-accept')) {
+    bubble.querySelector('.buttons')!.outerHTML = '<span class="done">Confirmed</span>'
+    return
+  }
+  if (button.hasAttribute('data-decline')) {
+    const options = choices(lateMin, name)
+    bubble.querySelector('.buttons')!.outerHTML =
+      `<span class="buttons slots">${options.map((slot, i) => `<button type="button" data-slot="${i}">${when(slot.start)}</button>`).join('')}</span>`
+    return
+  }
+  const slot = choices(lateMin, name)[Number(button.dataset.slot)]
+  if (!slot) return
+  const outcome = picked(lateMin, name, slot)
+  bubble.querySelector('p')!.textContent = outcome.booked
+  bubble.querySelector('.slots')!.outerHTML = '<span class="done">Booked</span>'
+  $('#demo-lens').textContent = outcome.lens
+  const row = [...document.querySelectorAll<HTMLElement>('#demo-day li')].find(li => li.querySelector('.n')?.textContent === name)
+  if (row) {
+    row.className = 'picked'
+    row.querySelector('.t')!.textContent = when(slot.start).replace('Today ', '')
+    row.querySelector('.s')!.textContent = 'client picked'
+  }
+})
+
 const slider = $<HTMLInputElement>('#late')
+typeLens($('#hero-lens'), scene(20).lens)
 slider.addEventListener('input', () => renderDemo(Number(slider.value)))
 renderDemo(Number(slider.value))
 

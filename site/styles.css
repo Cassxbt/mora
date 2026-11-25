@@ -135,7 +135,15 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border: 0; bord
 .phone li p { margin: 6px 0 12px; }
 .phone .to { font: 11px "Geist Mono", monospace; text-transform: uppercase; letter-spacing: .06em; color: #9aa197; }
 .phone .buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.phone .buttons b { font-weight: 400; font-size: 12.5px; text-align: center; padding: 7px 4px; background: #262b26; }
+.phone .buttons { grid-auto-rows: auto; }
+.phone button { font: 400 12.5px/1.3 Geist, sans-serif; color: var(--text); text-align: center; padding: 8px 4px; background: #262b26; border: 0; cursor: pointer; transition: background .2s var(--ease); }
+.phone button:hover { background: #313731; }
+.phone .slots { grid-template-columns: 1fr; margin-top: 6px; }
+.phone .slots button { text-align: left; padding-left: 12px; }
+.phone .done { font: 11px "Geist Mono", monospace; text-transform: uppercase; letter-spacing: .06em; color: var(--phosphor); }
+.day .picked { border-left-color: var(--focus); }
+.day .picked .t, .day .picked .s { color: var(--focus); }
+.hint { margin: 14px 0 0; font-size: 13px; color: var(--dim); }
 .phone .quiet { background: none; border: 1px dashed var(--hairline); color: var(--dim); animation: none; }
 .phone .refused { background: none; border: 1px solid var(--fail); color: var(--text); animation: none; }
 @keyframes arrive { from { opacity: 0; transform: translateY(6px); } }
