@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mora · Proof</title>
+<meta name="description" content="Live checks against the running Mora server, and the planner evaluation recomputed in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&family=Geist+Mono:wght@400;500&family=Doto:wght@800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body class="proof-page">
+<header class="bar">
+  <a class="wordmark" href="/">Mora</a>
+  <nav>
+    <a href="/#live">Live demo</a>
+    <a href="#evaluation">Evaluation</a>
+    <a href="#evidence">Evidence</a>
+    <a href="#limits">Limits</a>
+  </nav>
+</header>
+
+<main>
+<section class="dark proof-head">
+  <p class="eyebrow">Proof</p>
+  <h1>Don't take our word for it.</h1>
+  <p class="lede">Every row below is checked when you open this page. A failed check turns red; nothing here is a pasted number.</p>
+</section>
+
+<section class="dark">
+  <p class="eyebrow">01 / Running now</p>
+  <h2>The server judges will use.</h2>
+  <ul id="live" class="checks"><li class="wait"><span class="mark">...</span><span class="label">Asking the server</span></li></ul>
+  <p id="live-time" class="note"></p>
+</section>
+
+<section class="paper" id="evaluation">
+  <p class="eyebrow">02 / Recomputed in your browser</p>
+  <h2>{{days}} labelled salon days.</h2>
+  <p class="note">The planner and the scoring from <code>eval/</code> are bundled into this page and run here, against hand-written labels: who must move and to when, who is spared, or why nothing can be sent. The baseline pushes everyone after the chair back by the delay.</p>
+  <p id="verdict" class="verdict">Computing...</p>
+  <table class="spec totals">
+    <thead><tr><th></th><th class="num">Mora</th><th class="num dim">Push everyone back</th></tr></thead>
+    <tbody id="totals"></tbody>
+  </table>
+  <details>
+    <summary>Every day</summary>
+    <ul id="days" class="checks compact"></ul>
+  </details>
+</section>
+
+<section class="dark" id="evidence">
+  <p class="eyebrow">03 / Captured from live runs</p>
+  <h2>Success and refusal, on the same lens.</h2>
+  <p class="note">25 Nov 2026: the Even Hub simulator 0.9.5, a real Google Calendar and real Telegram accounts.</p>
+  <div class="gallery">
+    <figure><img src="evidence/lens-1-preview.png" alt="Preview: free at 16:00, Anna in chair, move 2, spare 1" loading="lazy"><figcaption>Preview. Ben and Chloe move; Dan is spared.</figcaption></figure>
+    <figure><img src="evidence/lens-2-countdown.png" alt="Sending to 2 in 3 seconds, tap to stop" loading="lazy"><figcaption>One tap, three seconds to stop.</figcaption></figure>
+    <figure><img src="evidence/lens-3-moved.png" alt="Moved 2" loading="lazy"><figcaption>Written, read back, then announced.</figcaption></figure>
+    <figure><img src="evidence/lens-4-client-picked.png" alt="Chloe picked 18:15 instead" loading="lazy"><figcaption>A client picked a new time on Telegram.</figcaption></figure>
+    <figure><img src="evidence/lens-5-refused-closing.png" alt="Closing 19:00: Ben won't fit" loading="lazy"><figcaption>Refused: past closing. Nothing sent.</figcaption></figure>
+    <figure><img src="evidence/lens-6-interrupted.png" alt="Interrupted mid-change, nothing moved, nothing sent" loading="lazy"><figcaption>Killed mid-change; recovery put it back.</figcaption></figure>
+    <figure><img src="evidence/lens-7-listening.png" alt="Listening" loading="lazy"><figcaption>Hold the temple and speak.</figcaption></figure>
+    <figure><img src="evidence/lens-8-heard.png" alt="Heard twenty five minutes: free at 18:50" loading="lazy"><figcaption>"Twenty five minutes", heard. Captured with closing set to 22:00.</figcaption></figure>
+  </div>
+</section>
+
+<section class="paper" id="limits">
+  <p class="eyebrow">04 / Not yet</p>
+  <h2>What this does not prove.</h2>
+  <table class="spec">
+    <tr><th>Physical G2</th><td>Verified in the official simulator, not yet on hardware.</td></tr>
+    <tr><th>A working salon</th><td>Rehearsed with people playing clients, not yet a stylist's real day.</td></tr>
+    <tr><th>Self-booking and <code>/stop</code></th><td>Covered by tests against a simulated Telegram; exercised live less than the main flow.</td></tr>
+    <tr><th>One salon</th><td>One server, one calendar, one fixed time zone offset.</td></tr>
+  </table>
+  <p class="note">Privacy design and every data flow: <code>docs/PRIVACY.md</code> in the repository.</p>
+</section>
+</main>
+
+<footer class="foot">
+  <span>Mora · built for Heads Up: Even Realities Hackathon, Nov 2026 · MIT</span>
+  <span>commit <code>{{revision}}</code></span>
+</footer>
+<script type="module" src="assets/proof.js"></script>
+</body>
+</html>
