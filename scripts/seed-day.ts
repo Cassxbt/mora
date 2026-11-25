@@ -7,7 +7,7 @@ import { config } from '../server/src/config.ts'
 import { GoogleCalendar } from '../server/src/google.ts'
 import { Journal } from '../server/src/journal.ts'
 
-const SEED_FILE = '.seed.json'
+const SEED_FILE = process.env.MORA_SEED_FILE ?? '.seed.json'
 const MIN = 60_000
 
 const { client, refreshToken } = config.google()
@@ -29,8 +29,21 @@ const day: Array<[string, number, number, boolean]> = [
   ['Dan', now + 120 * MIN, now + 150 * MIN, true],
 ]
 
+// Clients after the chair queue up behind anything already booked (a judge's own booking, say),
+// so the seeded day never double-books.
+const existing = await calendar.list(now - 2 * 60 * MIN, now + 6 * 60 * MIN)
+let cursor = 0
 const created: string[] = []
-for (const [label, start, end, linked] of day) {
+for (const [label, wanted, wantedEnd, linked] of day) {
+  let start = Math.max(wanted, cursor)
+  const length = wantedEnd - wanted
+  for (let clash = true; clash && label !== 'Anna'; ) {
+    const blocker = existing.find(e => start < e.end && e.start < start + length)
+    clash = blocker !== undefined
+    if (blocker) start = blocker.end
+  }
+  const end = start + length
+  cursor = label === 'Anna' ? 0 : end
   const event = await calendar.create(label, { start, end })
   created.push(event.id)
   if (!linked) continue
