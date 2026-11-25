@@ -47,7 +47,9 @@ export class Mora {
     const ready = notBefore(now, options.freeAt ?? fromLate ?? defaultFreeAt(chair, now))
     const result = plan(waiting(day, chair, now), ready, { closingAt, bufferMs: this.#settings.bufferMin * 60_000 })
     const sendable = result.kind === 'shift' && result.moves.length > 0
-    const ask = sendable && !options.sure && candidates.filter(a => a.end <= now).length > 1
+    // Whenever more than one client could be in the chair, the answer decides who is messaged,
+    // so the wearer confirms it before anything can be sent.
+    const ask = sendable && !options.sure && candidates.length > 1
     return {
       planId: planId(result, chair, events),
       freeAt: ready,
@@ -66,8 +68,8 @@ export class Mora {
     if ('late' in heard) return this.preview(now, { late: heard.late, chair })
     const said = atClock(this.#midnight(now), heard.freeAt)
     if (said + 60_000 <= now && heard.exact) return null
-    // A bare "free at 8" said at 3 pm means 8 tonight, not this morning.
-    const freeAt = said < now && said - this.#midnight(now) < 12 * 3_600_000 ? said + 12 * 3_600_000 : said
+    // A bare "free at 8" said at 3 pm means 8 tonight, not this morning. An exact time never moves.
+    const freeAt = !heard.exact && said < now && said - this.#midnight(now) < 12 * 3_600_000 ? said + 12 * 3_600_000 : said
     return this.preview(now, { freeAt, chair })
   }
 
@@ -88,7 +90,7 @@ export class Mora {
     const options = chairCandidates(day, now)
     const chair = options.find(a => a.id === chairId) ?? (chairId === null ? undefined : options[0])
     const result = plan(waiting(day, chair, now), notBefore(now, freeAt), { closingAt, bufferMs: this.#settings.bufferMin * 60_000 })
-    const unconfirmed = !sure && options.filter(a => a.end <= now).length > 1
+    const unconfirmed = !sure && options.length > 1
     if (unconfirmed || planId(result, chair, events) !== approvedPlanId || result.kind !== 'shift' || result.moves.length === 0) {
       return { stale: await this.preview(now, { freeAt, chair: chairId ?? undefined, sure }) }
     }

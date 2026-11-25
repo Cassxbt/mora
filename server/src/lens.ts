@@ -21,8 +21,8 @@ export function clock(t: number, offsetMin: number): string {
   return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`
 }
 
-// `ask`: more than one client could still be in the chair. The name becomes a question; a tap
-// confirms it and "Someone else in chair" changes it, and only then can the plan be sent.
+// `ask`: more than one client could be in the chair. The name becomes a question; a tap confirms
+// it and "Someone else in chair" changes it, and only then can the plan be sent.
 export function previewLens(
   plan: Plan,
   chair: Appointment | undefined,
@@ -53,6 +53,11 @@ export function noticeText(stylist: string, from: number, to: { start: number; e
   const at = (t: number) => clock(t, offsetMin)
   const late = Math.round((to.start - from) / 60_000)
   return `${stylist} is running about ${late} min late.\nYour ${at(from)} appointment is now ${at(to.start)}–${at(to.end)}.`
+}
+
+// The confirmation a client sees after picking a new time. `when` is "Today 18:15" or "Tomorrow 09:00".
+export function bookedText(stylist: string, when: string, end: number, offsetMin: number): string {
+  return `Booked. Your appointment with ${stylist} is now ${when}–${clock(end, offsetMin)}.`
 }
 
 // After a tap the lens shows only what still needs the wearer, including earlier changes today.
