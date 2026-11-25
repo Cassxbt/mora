@@ -65,6 +65,7 @@ const checkHealth = async () => ({
   telegram: await timed('telegram', () => bot.alive()),
   voice: voice !== null,
   recovery: lastRecovery,
+  clients: journal.lastClientActivity(),
 })
 const currentHealth = () => {
   if (!health || Date.now() - health.at > HEALTH_TTL_MS) health = { at: Date.now(), body: checkHealth() }

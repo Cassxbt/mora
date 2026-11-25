@@ -1,7 +1,7 @@
 import type { NoticePort } from './executor.ts'
 import type { FrontDesk } from './desk.ts'
 import type { Item, Journal, Offer } from './journal.ts'
-import { clock, noticeText } from './lens.ts'
+import { bookedText, clock, noticeText } from './lens.ts'
 import { fetchConnected } from './net.ts'
 import { DAY_MS, localMidnight } from './time.ts'
 
@@ -239,7 +239,7 @@ export class TelegramBot implements NoticePort {
         await this.#api('editMessageText', {
           chat_id: query.message.chat.id,
           message_id: query.message.message_id,
-          text: `Booked. Your appointment with ${this.#stylist} is now ${this.#when(result.slot.start)}–${clock(result.slot.end, this.#offsetMin)}.`,
+          text: bookedText(this.#stylist, this.#when(result.slot.start), result.slot.end, this.#offsetMin),
           reply_markup: { inline_keyboard: [] },
         })
         return
