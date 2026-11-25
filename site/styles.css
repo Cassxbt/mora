@@ -202,7 +202,7 @@ summary { cursor: pointer; font: 13px "Geist Mono", monospace; text-transform: u
 
 @media (max-width: 960px) {
   .grid > .copy, .hero .grid > .copy, .grid > .body, .grid > .hero-lens, .grid > .evidence-pair { grid-column: 1 / -1; }
-  .stage, .ways { grid-template-columns: 1fr; }
+  .stage, .ways { grid-template-columns: minmax(0, 1fr); }
   .panel { min-height: 0; }
   .figures { grid-template-columns: 1fr 1fr; }
   .figures div:nth-child(2) { border-right: 0; }
