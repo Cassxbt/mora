@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no" />
+    <title>Mora</title>
+    <style>
+      html, body {
+        margin: 0;
+        height: 100%;
+        background: #232323;
+        color: #e5e5e5;
+        font: 15px/1.45 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+        touch-action: manipulation;
+        -webkit-text-size-adjust: 100%;
+        overscroll-behavior: none;
+      }
+      main { display: grid; place-content: center; gap: 12px; height: 100%; padding: 24px; box-sizing: border-box; text-align: center; }
+      h1 { margin: 0; font-size: 22px; letter-spacing: 0.04em; }
+      p { margin: 0; color: #a3a3a3; }
+      form { display: flex; gap: 8px; justify-content: center; }
+      input { width: 8ch; padding: 10px; border-radius: 8px; border: 1px solid #525252; background: #171717; color: inherit; font: inherit; text-align: center; letter-spacing: 0.2em; }
+      button { padding: 10px 16px; border-radius: 8px; border: 0; background: #e5e5e5; color: #171717; font: inherit; font-weight: 600; }
+      [hidden] { display: none; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Mora</h1>
+      <p id="state">Connecting...</p>
+      <form id="pair" hidden>
+        <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="code" />
+        <button>Pair</button>
+      </form>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

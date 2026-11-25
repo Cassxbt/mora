@@ -1,0 +1,167 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { boot, events, PREVIEW, server } from './device.mjs'
+
+const MENU = { late20: 2, voice: 6 }
+const SPEECH = 16_000 // half a second of 16 kHz 16-bit mono
+
+test('a tap arms a 3 s countdown that sends exactly the plan on the lens, once', async () => {
+  const glasses = await boot()
+  assert.equal(glasses.shown(), 'PREVIEW')
+  await glasses.advance(800)
+  await glasses.send(events.tap())
+  assert.match(glasses.shown(), /Sending to 2 in 3s/)
+  await glasses.advance(2900)
+  assert.equal(glasses.commits().length, 0)
+  await glasses.advance(200)
+  assert.equal(glasses.commits().length, 1)
+  assert.deepEqual(JSON.parse(glasses.commits()[0].body), { planId: 'aaaaaaaaaaaa', freeAt: 5_000_000, chair: 'anna' })
+  glasses.shutdown()
+})
+
+test('a second tap stops the send', async () => {
+  const glasses = await boot()
+  await glasses.advance(800)
+  await glasses.send(events.tap())
+  await glasses.advance(1000)
+  await glasses.send(events.tap())
+  await glasses.advance(10_000)
+  assert.equal(glasses.commits().length, 0)
+  assert.equal(glasses.shown(), 'PREVIEW')
+  glasses.shutdown()
+})
+
+test('opening the menu, closing the app or double-tapping all cancel a pending send', async () => {
+  for (const interrupt of [events.menuOpened(), events.appClosed(), events.doubleTap()]) {
+    const glasses = await boot()
+    await glasses.advance(800)
+    await glasses.send(events.tap())
+    await glasses.send(interrupt)
+    await glasses.advance(10_000)
+    assert.equal(glasses.commits().length, 0, JSON.stringify(interrupt))
+    glasses.shutdown()
+  }
+})
+
+test('quick swipes add up and are planned once', async () => {
+  const glasses = await boot()
+  await glasses.advance(800)
+  for (let i = 0; i < 3; i++) await glasses.send(events.swipeDown())
+  await glasses.advance(1000)
+  const previews = glasses.requests.filter(r => r.path.startsWith('/preview?'))
+  assert.equal(previews.length, 2, 'the first preview at boot, then one for the settled swipes')
+  assert.match(previews[1].path, new RegExp(`freeAt=${5_000_000 + 15 * 60_000}`))
+  glasses.shutdown()
+})
+
+test('a tap while a new time is still being planned does nothing', async () => {
+  const glasses = await boot({ route: server({ '/preview': () => ({ latency: 600, json: PREVIEW({ planId: 'bbbbbbbbbbbb', lens: 'NEW' }) }) }) })
+  await glasses.advance(1500)
+  await glasses.send(events.swipeDown())
+  await glasses.advance(400)
+  await glasses.send(events.tap())
+  await glasses.advance(5000)
+  assert.equal(glasses.commits().length, 0)
+  assert.equal(glasses.shown(), 'NEW')
+  glasses.shutdown()
+})
+
+test('only a real tap can arm a send: motion data, exit reasons and unknown events cannot', async () => {
+  const glasses = await boot()
+  await glasses.advance(800)
+  for (const noise of [events.imu(), events.exitCode(), { sysEvent: { eventType: 99 } }]) await glasses.send(noise)
+  await glasses.advance(5000)
+  assert.equal(glasses.commits().length, 0)
+  await glasses.send(events.bareTap())
+  await glasses.advance(3100)
+  assert.equal(glasses.commits().length, 1, 'a tap the SDK delivers without an eventType still counts')
+  glasses.shutdown()
+})
+
+test('hold to talk: the mic opens on press, the audio is sent on release, and the heard time is previewed', async () => {
+  const heard = PREVIEW({ planId: 'cccccccccccc', lens: 'HEARD 20' })
+  const glasses = await boot({ route: server({ '/hear': () => ({ json: { heard: { late: 20 }, preview: heard } }) }) })
+  await glasses.advance(800)
+  await glasses.send(events.hold())
+  assert.deepEqual(glasses.mic, ['on:0'])
+  assert.match(glasses.shown(), /Listening/)
+  await glasses.send(events.audio(Array(SPEECH).fill(1)))
+  await glasses.send(events.release())
+  await glasses.advance(200)
+  assert.deepEqual(glasses.mic, ['on:0', 'off'])
+  const hear = glasses.requests.find(r => r.path.startsWith('/hear'))
+  assert.equal(hear.contentType, 'application/octet-stream')
+  assert.equal(hear.body.length, SPEECH)
+  assert.equal(glasses.shown(), 'HEARD 20')
+  assert.equal(glasses.commits().length, 0, 'speech never sends by itself')
+  glasses.shutdown()
+})
+
+test('a slip of the finger sends no audio, and closing the app mid-sentence closes the mic', async () => {
+  const glasses = await boot()
+  await glasses.advance(800)
+  await glasses.send(events.hold())
+  await glasses.send(events.audio([1, 2, 3]))
+  await glasses.send(events.release())
+  assert.equal(glasses.requests.filter(r => r.path.startsWith('/hear')).length, 0)
+  await glasses.send(events.hold())
+  await glasses.send(events.appClosed())
+  assert.deepEqual(glasses.mic, ['on:0', 'off', 'on:0', 'off'])
+  glasses.shutdown()
+})
+
+test('"Say how late" keeps listening through the menu closing, then sends what it heard', async () => {
+  const glasses = await boot({ route: server({ '/hear': () => ({ json: { heard: { late: 30 }, preview: PREVIEW({ lens: 'HEARD 30' }) } }) }) })
+  await glasses.advance(800)
+  await glasses.send(events.menuOpened())
+  await glasses.send(events.menu(MENU.voice))
+  await glasses.send(events.menuClosed())
+  await glasses.send(events.audio(Array(SPEECH).fill(1)))
+  assert.deepEqual(glasses.mic, ['on:0'], 'the menu closing is not the app leaving')
+  await glasses.advance(4200)
+  assert.deepEqual(glasses.mic, ['on:0', 'off'])
+  assert.equal(glasses.shown(), 'HEARD 30')
+  glasses.shutdown()
+})
+
+test('a tap while listening finishes listening and can never arm a send', async () => {
+  const glasses = await boot({ route: server({ '/hear': () => ({ status: 503, json: {} }) }) })
+  await glasses.advance(800)
+  await glasses.send(events.hold())
+  await glasses.send(events.audio(Array(SPEECH).fill(1)))
+  await glasses.advance(800)
+  await glasses.send(events.tap())
+  await glasses.advance(5000)
+  assert.equal(glasses.commits().length, 0)
+  assert.match(glasses.shown(), /Voice is unavailable\.\nSwipe to set the time\./)
+  glasses.shutdown()
+})
+
+test('"Running 20 late" asks for that preset', async () => {
+  const glasses = await boot()
+  await glasses.send(events.menu(MENU.late20))
+  assert.ok(glasses.requests.some(r => r.path.includes('late=20')))
+  glasses.shutdown()
+})
+
+test("after a lost reply, the lens never shows an older change's result as this one's", async () => {
+  const glasses = await boot({
+    route: server({
+      '/commit': () => ({ status: 502, json: {} }),
+      '/status': () => ({ json: { lens: 'Moved 2. 2 confirmed.', live: false, op: { planId: 'oldoldoldold' } } }),
+    }),
+  })
+  await glasses.advance(800)
+  await glasses.send(events.tap())
+  await glasses.advance(6000)
+  assert.match(glasses.shown(), /no record of this change/)
+  glasses.shutdown()
+})
+
+test('an unpaired device tells the wearer how to pair, and nothing overwrites it', async () => {
+  const glasses = await boot({ route: () => ({ status: 401, json: {} }) })
+  await glasses.advance(5000)
+  assert.match(glasses.shown(), /Pair Mora first/)
+  assert.equal(glasses.page['#pair'].hidden, false)
+  glasses.shutdown()
+})

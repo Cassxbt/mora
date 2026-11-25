@@ -1,0 +1,23 @@
+{
+  "name": "mora-glasses",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "pack": "npm run build && evenhub pack app.json dist",
+    "simulate": "evenhub-simulator http://localhost:5173",
+    "test": "esbuild src/main.ts --bundle --format=esm --platform=neutral --log-level=warning --alias:@evenrealities/even_hub_sdk=./test/sdk-stub.ts --define:import.meta.env.VITE_MORA_API='\"http://mora.test\"' --outfile=test/.build/main.mjs && node --test --test-force-exit test/*.test.mjs"
+  },
+  "dependencies": {
+    "@evenrealities/even_hub_sdk": "0.0.16"
+  },
+  "devDependencies": {
+    "@evenrealities/evenhub-cli": "0.2.0",
+    "@evenrealities/evenhub-simulator": "0.9.5",
+    "esbuild": "0.21.5",
+    "typescript": "5.9.3",
+    "vite": "5.4.21"
+  }
+}
