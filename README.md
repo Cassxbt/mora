@@ -32,7 +32,6 @@
 > - Google Calendar and Telegram are real: a live calendar and a live bot, running on a hosted server with HTTPS.
 > - The glasses app runs in the official Even Hub simulator 0.9.5. It has **not yet run on physical G2 hardware**.
 > - It has been rehearsed with friends playing clients, **not yet with a working stylist's real day**.
-> - Self-booking and `/stop` are covered by tests against a simulated Telegram but **not yet exercised live**.
 
 ## The problem
 
@@ -102,6 +101,7 @@ A client hears about a new time only if the change passes every gate. Each is en
 | A client declines and picks a new time | Chloe tapped "Need another time", was offered Today 17:00 / Today 18:15 / Tomorrow 09:00 from the calendar's free time, and picked 18:15. Her message now reads "Booked. Your appointment with Sam is now Today 18:15–18:45." | [lens](docs/evidence/lens-4-client-picked.png) |
 | **Refused: past closing** | Free at 18:40 would push Ben past 19:00. Nothing is written or sent | [lens](docs/evidence/lens-5-refused-closing.png) |
 | **Refused: crash mid-change** | The process was killed after the first of three writes. On restart Mora read the calendar, put Ben back, told nobody, and reopened the lens to say so | [lens](docs/evidence/lens-6-interrupted.png) |
+| Hosted end to end, 25 Nov | On the hosted server with `@MoraSalonBot`: a client booked themselves (Start → three free times → booked), and a second booking through `/book` and the QR link was refused. The stylist's lens asked "Anna in chair?" before anything could be sent; confirmed, 20 minutes late reached Ben, the self-booked client and Chloe, and spared Dan. Ben confirmed; the self-booked client picked a new time (and Chloe's offers then included the slot they gave up); Chloe found no time and the lens said "Chloe: no time works, follow up". `/stop` silenced the chat and Start turned it back on. A delay past closing was refused | [chair question](docs/evidence/lens-0-chair-question.png) |
 | Voice | Holding the temple and saying "twenty five minutes" became *free at 18:50 (Anna's 18:25 end + 25) · move 2 · spare 1*. Captured late in the evening with closing set to 22:00 (`MORA_CLOSING`); at the default 19:00 the same plan is refused. Speech only sets the preview; a tap still sends | [listening](docs/evidence/lens-7-listening.png) · [heard](docs/evidence/lens-8-heard.png) |
 
 ## Remove a sponsor and Mora stops
@@ -154,7 +154,7 @@ flowchart LR
 |---|---|
 | Google Calendar reads and conditional writes | **Real**, live account |
 | Telegram notices, replies and slot picking | **Real**, live bot, with a friend playing a client on their own iPhone |
-| Self-booking (`/book`, QR) and `/stop` | Built and covered by tests against a simulated Telegram; not yet exercised live |
+| Self-booking (`/book`, QR) and `/stop` | **Real**, exercised live on the hosted server on 25 Nov (see the run below) |
 | Voice transcription | **Real**, OpenAI `whisper-1` |
 | Glasses app | **Real** Even Hub app, verified in the official simulator 0.9.5. **Not yet run on physical G2 hardware** |
 | Hosting | **Real**: HTTPS on AWS Lightsail, live checks on [/proof](https://35-176-108-9.sslip.io/proof) |
