@@ -1,7 +1,7 @@
 import type { NoticePort } from './executor.ts'
 import type { FrontDesk } from './desk.ts'
 import type { Item, Journal, Offer } from './journal.ts'
-import { clock } from './lens.ts'
+import { clock, noticeText } from './lens.ts'
 import { fetchConnected } from './net.ts'
 import { DAY_MS, localMidnight } from './time.ts'
 
@@ -43,12 +43,8 @@ export class TelegramBot implements NoticePort {
   }
 
   async send(item: Item, chatId: number): Promise<'sent' | 'unreachable'> {
-    const at = (t: number) => clock(t, this.#offsetMin)
-    const late = Math.round((item.toStart - item.fromStart) / 60_000)
     const position = this.#journal.operation(item.opId)!.items.findIndex(i => i.eventId === item.eventId)
-    const text =
-      `${this.#stylist} is running about ${late} min late.\n` +
-      `Your ${at(item.fromStart)} appointment is now ${at(item.toStart)}–${at(item.toEnd)}.`
+    const text = noticeText(this.#stylist, item.fromStart, { start: item.toStart, end: item.toEnd }, this.#offsetMin)
     const res = await this.#api('sendMessage', {
       chat_id: chatId,
       text,
@@ -75,6 +71,11 @@ export class TelegramBot implements NoticePort {
   }
 
   // Cancels the open long poll too, so shutdown never waits on Telegram.
+  // The bot token still works and Telegram answers: used by the public health check.
+  async alive(): Promise<boolean> {
+    return (await this.#api('getMe', {}).catch(() => null))?.ok === true
+  }
+
   stop(): void {
     this.#running = false
     this.#stopping.abort()

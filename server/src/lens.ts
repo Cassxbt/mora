@@ -48,6 +48,13 @@ export function previewLens(
   return [head, `Move ${plan.moves.length} - spare ${plan.spared.filter(isClient).length}`, '', ...lines, '', action].join('\n')
 }
 
+// The message an affected client receives. The judge site renders this same function.
+export function noticeText(stylist: string, from: number, to: { start: number; end: number }, offsetMin: number): string {
+  const at = (t: number) => clock(t, offsetMin)
+  const late = Math.round((to.start - from) / 60_000)
+  return `${stylist} is running about ${late} min late.\nYour ${at(from)} appointment is now ${at(to.start)}–${at(to.end)}.`
+}
+
 // After a tap the lens shows only what still needs the wearer, including earlier changes today.
 export function statusLens(op: Operation | null, earlier: Item[], offsetMin: number): string {
   const lines = op ? current(op, offsetMin) : ['Mora is ready.', '', 'Scroll when you are running late.']

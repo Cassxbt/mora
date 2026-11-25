@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from 'node:fs'
 import { config } from './config.ts'
 import { FrontDesk } from './desk.ts'
 import { Executor } from './executor.ts'
@@ -18,8 +19,14 @@ const desk = new FrontDesk(calendar, executor, journal, config)
 
 // Recovery retries until the calendar answers: a booking left mid-change must not wait for a reboot.
 const RECOVER_EVERY_MS = 60_000
+let lastRecovery: { at: number; ok: boolean } | null = null
 const recover = () =>
-  Promise.all([executor.recover(), desk.recover(Date.now())]).catch(error => console.error('recovery deferred', error))
+  Promise.all([executor.recover(), desk.recover(Date.now())])
+    .then(() => (lastRecovery = { at: Date.now(), ok: true }))
+    .catch(error => {
+      lastRecovery = { at: Date.now(), ok: false }
+      console.error('recovery deferred', error)
+    })
 await recover()
 setInterval(recover, RECOVER_EVERY_MS)
 bot.start(desk)
@@ -32,5 +39,30 @@ const voice = (() => {
     return null
   }
 })()
-serve(mora, config.port, { deviceKey: config.deviceKey(), pairCode: config.pairCode }, voice)
+// What the public proof page can see: which commit runs, and whether each provider answers right now.
+// Checked at most every 30 seconds, so the page cannot be used to hammer Google or Telegram.
+const revision = existsSync('REVISION') ? readFileSync('REVISION', 'utf8').trim() : 'dev'
+const startedAt = Date.now()
+const HEALTH_TTL_MS = 30_000
+let health: { at: number; body: Promise<unknown> } | null = null
+const timed = async (check: () => Promise<unknown>) => {
+  const start = Date.now()
+  const ok = await check().then(result => result !== false, () => false)
+  return { ok, ms: Date.now() - start }
+}
+const checkHealth = async () => ({
+  revision,
+  startedAt,
+  checkedAt: Date.now(),
+  calendar: await timed(() => calendar.list(Date.now(), Date.now() + 60_000)),
+  telegram: await timed(() => bot.alive()),
+  voice: voice !== null,
+  recovery: lastRecovery,
+})
+const currentHealth = () => {
+  if (!health || Date.now() - health.at > HEALTH_TTL_MS) health = { at: Date.now(), body: checkHealth() }
+  return health.body
+}
+
+serve(mora, config.port, { deviceKey: config.deviceKey(), pairCode: config.pairCode }, voice, Date.now, currentHealth)
 console.log(`Mora on :${config.port} · pairing code ${config.pairCode}`)

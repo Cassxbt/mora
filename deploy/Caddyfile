@@ -1,12 +1,18 @@
-# One HTTPS origin: the glasses app as static files, the API behind it.
+# One HTTPS origin: the judge site at /, the glasses app at /lens/, the API behind both.
 {$MORA_HOST} {
 	encode gzip
-	@api path /pair /preview /commit /hear /status
+	@api path /pair /preview /commit /hear /status /health
 	handle @api {
 		reverse_proxy 127.0.0.1:8787
 	}
-	handle {
+	handle_path /lens/* {
 		root * /srv/mora-glasses
+		file_server
+	}
+	redir /lens /lens/
+	handle {
+		root * /srv/mora-site
+		try_files {path} {path}.html {path}/index.html
 		file_server
 	}
 }

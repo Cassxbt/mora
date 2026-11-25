@@ -25,12 +25,15 @@ export function serve(
   access: { deviceKey: string; pairCode: string },
   voice: Transcriber | null,
   now: () => number = Date.now,
+  health: () => Promise<unknown> = async () => ({ ok: true }),
 ) {
   let pairAttempts: number[] = []
   const server = createServer(async (req, res) => {
     if (req.method === 'OPTIONS') return reply(res, 204)
     const url = new URL(req.url ?? '/', 'http://local')
     try {
+      // Public and data-free: whether each provider answers, for the proof page.
+      if (req.method === 'GET' && url.pathname === '/health') return reply(res, 200, await health())
       if (req.method === 'POST' && url.pathname === '/pair') {
         pairAttempts = pairAttempts.filter(t => now() - t < PAIR_WINDOW_MS)
         if (pairAttempts.length >= PAIR_ATTEMPTS_PER_WINDOW) return reply(res, 429, { error: 'too many tries, wait a minute' })
