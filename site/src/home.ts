@@ -1,4 +1,4 @@
-import { choices, picked, scene, when } from './demo.ts'
+import { bookedFor, choices, lensAfter, scene, when, type Answers } from './demo.ts'
 import { dayHtml, phoneHtml } from './render.ts'
 
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!
@@ -18,6 +18,7 @@ function typeLens(target: HTMLElement, text: string): void {
 }
 
 function renderDemo(lateMin: number): void {
+  answers = { confirmed: [], picks: [] }
   const s = scene(lateMin)
   $('#late-value').textContent = String(lateMin)
   $('#demo-lens').textContent = s.lens
@@ -25,36 +26,43 @@ function renderDemo(lateMin: number): void {
   $('#demo-phone').innerHTML = phoneHtml(s)
 }
 
-// The client's side of the demo: confirm, or ask for another time and pick one. The pick runs
-// through the planner's free-slot search, and the lens shows what the stylist would now read.
+// The client's side of the demo: confirm, or ask for another time and pick one. Each answer
+// changes the day the next client is offered times from, and the lens shows what the stylist
+// would now read.
+let answers: Answers = { confirmed: [], picks: [] }
+
 $('#demo-phone').addEventListener('click', event => {
   const button = (event.target as HTMLElement).closest('button')
   const bubble = button?.closest<HTMLElement>('[data-client]')
   if (!button || !bubble) return
   const name = bubble.dataset.client!
   const lateMin = Number(slider.value)
-  if (button.hasAttribute('data-accept')) {
-    bubble.querySelector('.buttons')!.outerHTML = '<span class="done">Confirmed</span>'
-    return
-  }
   if (button.hasAttribute('data-decline')) {
-    const options = choices(lateMin, name)
     bubble.querySelector('.buttons')!.outerHTML =
-      `<span class="buttons slots">${options.map((slot, i) => `<button type="button" data-slot="${i}">${when(slot.start)}</button>`).join('')}</span>`
+      `<span class="buttons slots">${choices(lateMin, name, answers).map(slot => `<button type="button" data-start="${slot.start}" data-end="${slot.end}">${when(slot.start)}</button>`).join('')}</span>`
     return
   }
-  const slot = choices(lateMin, name)[Number(button.dataset.slot)]
-  if (!slot) return
-  const outcome = picked(lateMin, name, slot)
-  bubble.querySelector('p')!.textContent = outcome.booked
-  bubble.querySelector('.slots')!.outerHTML = '<span class="done">Booked</span>'
-  $('#demo-lens').textContent = outcome.lens
-  const row = [...document.querySelectorAll<HTMLElement>('#demo-day li')].find(li => li.querySelector('.n')?.textContent === name)
-  if (row) {
-    row.className = 'picked'
-    row.querySelector('.t')!.textContent = when(slot.start).replace('Today ', '')
-    row.querySelector('.s')!.textContent = 'client picked'
+  if (button.hasAttribute('data-accept')) {
+    answers = { ...answers, confirmed: [...answers.confirmed, name] }
+    bubble.querySelector('.buttons')!.outerHTML = '<span class="done">Confirmed</span>'
+  } else {
+    const slot = { start: Number(button.dataset.start), end: Number(button.dataset.end) }
+    // Another client may have taken this time since these choices were shown.
+    if (!choices(lateMin, name, answers).some(s => s.start === slot.start)) {
+      bubble.querySelector('.slots')!.outerHTML = `<span class="buttons slots">${choices(lateMin, name, answers).map(s => `<button type="button" data-start="${s.start}" data-end="${s.end}">${when(s.start)}</button>`).join('')}</span>`
+      return
+    }
+    answers = { ...answers, picks: [...answers.picks, { name, slot }] }
+    bubble.querySelector('p')!.textContent = bookedFor(slot)
+    bubble.querySelector('.slots')!.outerHTML = '<span class="done">Booked</span>'
+    const row = [...document.querySelectorAll<HTMLElement>('#demo-day li')].find(li => li.querySelector('.n')?.textContent === name)
+    if (row) {
+      row.className = 'picked'
+      row.querySelector('.t')!.textContent = when(slot.start).replace('Today ', '')
+      row.querySelector('.s')!.textContent = 'client picked'
+    }
   }
+  $('#demo-lens').textContent = lensAfter(lateMin, answers)
 })
 
 const slider = $<HTMLInputElement>('#late')

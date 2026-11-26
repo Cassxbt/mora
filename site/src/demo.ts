@@ -50,43 +50,55 @@ export function scene(lateMin: number): Scene {
   }
 }
 
-// "Need another time": the free times Mora would offer this client, found by the planner's own
-// openSlots on the day as it stands after the change. Mirrors FrontDesk.offer: at least 30 minutes
-// ahead, never before the stylist is free, the same length as the booking, three choices.
-export function choices(lateMin: number, name: string): Slot[] {
+// What the clients have answered so far in the demo.
+export type Answers = { confirmed: string[]; picks: Array<{ name: string; slot: Slot }> }
+
+// The day as it stands after the change and every client's pick so far.
+function current(lateMin: number, answers: Answers) {
   const [chair] = SALON.day
-  const now = chair.end
-  const result = plan(waiting(SALON.day, chair, now), chair.end + lateMin * 60_000, { closingAt: at(SALON.closing), bufferMs: 0 })
-  if (result.kind !== 'shift') return []
-  const moved = SALON.day.map(a => {
-    const m = result.moves.find(x => x.id === a.id)
-    return m ? { ...a, ...m.to } : a
+  const result = plan(waiting(SALON.day, chair, chair.end), chair.end + lateMin * 60_000, { closingAt: at(SALON.closing), bufferMs: 0 })
+  const moves = result.kind === 'shift' ? result.moves : []
+  const day = SALON.day.map(a => {
+    const pick = answers.picks.find(p => p.name === a.id)
+    const move = moves.find(m => m.id === a.id)
+    return pick ? { ...a, ...pick.slot } : move ? { ...a, ...move.to } : a
   })
-  const booking = moved.find(a => a.id === name)!
-  const stylistFree = Math.min(...result.moves.map(m => m.to.start))
+  return { chair, moves, day }
+}
+
+// "Need another time": the free times Mora would offer this client, found by the planner's own
+// openSlots on the day as it stands, so a time another client already took is never offered.
+// Mirrors FrontDesk.offer: at least 30 minutes ahead, never before the stylist is free, the same
+// length as the booking, three choices.
+export function choices(lateMin: number, name: string, answers: Answers): Slot[] {
+  const { chair, moves, day } = current(lateMin, answers)
+  if (moves.length === 0) return []
+  const booking = day.find(a => a.id === name)!
+  const stylistFree = Math.min(...moves.map(m => m.to.start))
   const hours = [0, DAY_MS].map(offset => ({ opensAt: at('09:00') + offset, closesAt: at(SALON.closing) + offset }))
-  return openSlots(moved, { duration: booking.end - booking.start, earliest: Math.max(now + 30 * 60_000, stylistFree), hours, bufferMs: 0, stepMs: 5 * 60_000, limit: 4, ignore: name })
+  return openSlots(day, { duration: booking.end - booking.start, earliest: Math.max(chair.end + 30 * 60_000, stylistFree), hours, bufferMs: 0, stepMs: 5 * 60_000, limit: 4, ignore: name })
     .filter(slot => slot.start !== booking.start)
     .slice(0, 3)
 }
 
-// The client picked one: their confirmation, and what the stylist's lens now says. Every other
-// client who was told stays "not answered yet" until they reply.
-export function picked(lateMin: number, name: string, slot: Slot): { lens: string; booked: string } {
-  const s = scene(lateMin)
-  const item = (label: string, opId: string, from: string, to: Slot, reply: Item['reply']): Item => ({
-    opId, eventId: label, label, fromStart: at(from), fromEnd: at(from), toStart: to.start, toEnd: to.end,
-    etagBefore: '', etagAfter: null, calendar: 'written', notice: 'sent', reply,
-  })
-  const others = s.messages.filter(m => m.name !== name).map(m => {
-    const slotOf = s.day.find(d => d.name === m.name)!
-    return item(m.name, 'wearer', slotOf.from, { start: at(slotOf.from), end: at(slotOf.to) }, null)
-  })
-  const own = s.day.find(d => d.name === name)!
-  const op: Operation = {
-    id: 'client', planId: 'client', origin: 'client', delayMin: 0, state: 'applied', note: null, createdAt: at('15:31'),
-    items: [item(name, 'client', own.from, slot, 'accepted')],
-  }
-  return { lens: statusLens(op, others, 0), booked: bookedText(SALON.stylist, when(slot.start), slot.end, 0) }
-}
+export const bookedFor = (slot: Slot) => bookedText(SALON.stylist, when(slot.start), slot.end, 0)
 
+// What the stylist's lens says after the clients' answers so far: the latest pick, plus anyone
+// who has not answered. Before any pick, the status of the change itself.
+export function lensAfter(lateMin: number, answers: Answers): string {
+  const { moves } = current(lateMin, answers)
+  const item = (opId: string, name: string, to: Slot, reply: Item['reply']): Item => {
+    const from = SALON.day.find(a => a.id === name)!
+    return { opId, eventId: name, label: name, fromStart: from.start, fromEnd: from.end, toStart: to.start, toEnd: to.end, etagBefore: '', etagAfter: null, calendar: 'written', notice: 'sent', reply }
+  }
+  const op = (id: string, origin: Operation['origin'], items: Item[]): Operation => ({ id, planId: id, origin, delayMin: lateMin, state: 'applied', note: null, createdAt: at('15:31'), items })
+  const latest = answers.picks.at(-1)
+  if (!latest) {
+    const replies = moves.map(m => item('wearer', m.id, m.to, answers.confirmed.includes(m.id) ? 'accepted' : null))
+    return statusLens(op('wearer', 'wearer', replies), [], 0)
+  }
+  const unanswered = moves
+    .filter(m => !answers.confirmed.includes(m.id) && !answers.picks.some(p => p.name === m.id))
+    .map(m => item('wearer', m.id, m.to, null))
+  return statusLens(op('client', 'client', [item('client', latest.name, latest.slot, 'accepted')]), unanswered, 0)
+}
