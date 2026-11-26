@@ -195,6 +195,10 @@ export class TelegramBot implements NoticePort {
       return this.#setButtons(query, this.#offerButtons(result.offer, 'b'))
     }
     if (result?.kind === 'spent') return void (await answer('Already done.'))
+    if (result?.kind === 'unsettled') {
+      await answer('That time was just taken.')
+      return this.#setButtons(query, [[{ text: 'Try /book again in a minute', callback_data: 'noop' }]])
+    }
     const why =
       result?.kind === 'already' ? 'You already have a booking.' : result?.kind === 'full' ? 'No free times right now.' : "That didn't go through. Try /book again."
     await answer(why)

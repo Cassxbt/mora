@@ -76,8 +76,11 @@ export class GoogleCalendar implements CalendarPort {
     return toEvent((await this.#json(res)) as GoogleEvent, this.#utcOffsetMin)!
   }
 
+  // Resolves only when the event is gone: deleted now, or already deleted (404, 410).
   async remove(eventId: string): Promise<void> {
-    await this.#call('DELETE', `${API}/${encodeURIComponent(eventId)}?sendUpdates=none`)
+    const res = await this.#call('DELETE', `${API}/${encodeURIComponent(eventId)}?sendUpdates=none`)
+    if (res.ok || res.status === 404 || res.status === 410) return
+    throw Object.assign(new Error(`Calendar ${res.status}: event not removed`), { definite: res.status < 500 })
   }
 
   async #call(method: string, url: string, options: { body?: unknown; ifMatch?: string } = {}): Promise<Response> {

@@ -87,7 +87,8 @@ export class Journal {
         slot_start INTEGER NOT NULL,
         slot_end INTEGER NOT NULL,
         created_at INTEGER NOT NULL,
-        muted INTEGER NOT NULL DEFAULT 0
+        muted INTEGER NOT NULL DEFAULT 0,
+        withdrawn INTEGER NOT NULL DEFAULT 0
       );
       CREATE TABLE IF NOT EXISTS clients (
         token TEXT PRIMARY KEY,
@@ -100,6 +101,8 @@ export class Journal {
     // Journals created before self-bookings were timestamped gain the column in place.
     const columns = this.#db.prepare('PRAGMA table_info(clients)').all() as Array<{ name: string }>
     if (!columns.some(c => c.name === 'booked_at')) this.#db.exec('ALTER TABLE clients ADD COLUMN booked_at INTEGER')
+    const pending = this.#db.prepare('PRAGMA table_info(bookings)').all() as Array<{ name: string }>
+    if (!pending.some(c => c.name === 'withdrawn')) this.#db.exec('ALTER TABLE bookings ADD COLUMN withdrawn INTEGER NOT NULL DEFAULT 0')
   }
 
   // The idempotency lock, taken atomically before any provider is touched: a plan has at most
@@ -271,13 +274,19 @@ export class Journal {
     }
   }
 
-  unsettledBookings(before: number): Array<{ token: string; chatId: number; slot: { start: number; end: number } }> {
+  unsettledBookings(before: number): Array<{ token: string; chatId: number; slot: { start: number; end: number }; withdrawn: boolean }> {
     const rows = this.#db.prepare('SELECT * FROM bookings WHERE created_at < ?').all(before) as Array<Record<string, never>>
-    return rows.map(r => ({ token: r.token, chatId: r.chat_id, slot: { start: r.slot_start, end: r.slot_end } }))
+    return rows.map(r => ({ token: r.token, chatId: r.chat_id, slot: { start: r.slot_start, end: r.slot_end }, withdrawn: r.withdrawn === 1 }))
+  }
+
+  // The client was told the time is not theirs, but the calendar has not yet confirmed the event
+  // is gone. The reservation stays until recovery removes it; it never counts as a booking.
+  withdrawBooking(token: string): void {
+    this.#db.prepare('UPDATE bookings SET withdrawn = 1 WHERE token = ?').run(token)
   }
 
   pendingBookingFor(chatId: number): number | null {
-    const row = this.#db.prepare('SELECT slot_start FROM bookings WHERE chat_id = ?').get(chatId) as { slot_start: number } | undefined
+    const row = this.#db.prepare('SELECT slot_start FROM bookings WHERE chat_id = ? AND withdrawn = 0').get(chatId) as { slot_start: number } | undefined
     return row?.slot_start ?? null
   }
 

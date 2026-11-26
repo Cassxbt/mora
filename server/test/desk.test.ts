@@ -99,3 +99,62 @@ test('a walk-in booked during a self-booking takes the slot; the client is offer
   assert.equal(journal.eventsFor(82).length, 0)
   assert.deepEqual(journal.unsettledBookings(Infinity), [])
 })
+
+// Partner M3 follow-up: cleanup after a walk-in must be verified before the client hears anything.
+test('a walk-in clash whose cleanup is refused is never confirmed; recovery removes it later', async () => {
+  const { calendar, journal, desk } = world()
+  const offer = await desk.openBooking(83, NOW)
+  assert.equal(offer.kind, 'offer')
+  if (offer.kind !== 'offer') return
+  const picked = offer.offer.slots[0]
+  const create = calendar.create.bind(calendar)
+  calendar.create = async (...args) => {
+    calendar.add('walk-in', picked.start, picked.end, false)
+    return create(...args)
+  }
+  const remove = calendar.remove.bind(calendar)
+  calendar.remove = async () => {
+    throw Object.assign(new Error('Calendar 403'), { definite: true })
+  }
+  const result = await desk.book(offer.offer.id, 0, 83, 'Sam', NOW)
+  assert.equal(result.kind, 'unsettled', 'neither booked nor re-offered while the entry still stands')
+  assert.equal(journal.eventsFor(83).length, 0)
+  assert.equal((await desk.openBooking(83, NOW + 5_000)).kind, 'offer', 'the client may book another time')
+  await desk.recover(NOW + 3 * 60_000)
+  assert.equal([...calendar.events.values()].filter(e => e.booking).length, 1, 'still there while deletion keeps failing')
+  calendar.remove = remove
+  await desk.recover(NOW + 4 * 60_000)
+  assert.deepEqual([...calendar.events.values()].filter(e => e.booking), [])
+  assert.deepEqual(journal.unsettledBookings(Infinity), [])
+})
+
+test('a lost reply to the cleanup is settled by reading the calendar', async () => {
+  const { calendar, journal, desk } = world()
+  const offer = await desk.openBooking(84, NOW)
+  if (offer.kind !== 'offer') return assert.fail('expected an offer')
+  const picked = offer.offer.slots[0]
+  const create = calendar.create.bind(calendar)
+  calendar.create = async (...args) => {
+    calendar.add('walk-in', picked.start, picked.end, false)
+    return create(...args)
+  }
+  const remove = calendar.remove.bind(calendar)
+  calendar.remove = async id => {
+    await remove(id)
+    throw new Error('response lost')
+  }
+  assert.equal((await desk.book(offer.offer.id, 0, 84, 'Sam', NOW)).kind, 'unsettled')
+  await desk.recover(NOW + 3 * 60_000)
+  assert.deepEqual(journal.unsettledBookings(Infinity), [])
+  assert.equal(journal.eventsFor(84).length, 0)
+})
+
+test('recovery never links a crash-interrupted booking that now clashes with a walk-in', async () => {
+  const { calendar, journal, desk } = world()
+  journal.reserveBooking('tok-9', 85, slot, NOW)
+  const event = await calendar.create('Sam', slot, 'tok-9')
+  calendar.add('walk-in', slot.start, slot.end, false)
+  await desk.recover(NOW + 3 * 60_000)
+  assert.equal(journal.chatFor(event.id), null)
+  assert.equal(calendar.events.has(event.id), false)
+})

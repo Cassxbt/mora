@@ -25,6 +25,7 @@ export type BookingResult =
   | { kind: 'full' }
   | { kind: 'spent' }
   | { kind: 'slow_down' }
+  | { kind: 'unsettled' } // the time was taken meanwhile and Mora is still clearing its own entry
 
 const OFFER_LIMIT = 3
 const OFFER_TTL_MS = 15 * 60_000
@@ -89,10 +90,14 @@ export class FrontDesk {
       const event = await this.#createOrFind(name, slot, token)
       // Something booked outside Mora (a walk-in, a hand edit) may have landed while this was
       // being created. Then this booking is taken back and the client is offered the next times.
-      const clash = (await this.#calendar.list(slot.start - pad, slot.end + pad)).some(e => e.id !== event.id)
-      if (clash && (await this.#calendar.remove(event.id).then(() => true, () => false))) {
-        this.#journal.settleBooking(token, null)
-        return null
+      // A booking is confirmed or re-offered only once the calendar shows which one is true.
+      if (await this.#clashes(event.id, slot)) {
+        if (await this.#removed(event.id)) {
+          this.#journal.settleBooking(token, null)
+          return null
+        }
+        this.#journal.withdrawBooking(token)
+        return { kind: 'unsettled' }
       }
       this.#journal.settleBooking(token, event.id)
       return { kind: 'booked', slot }
@@ -119,15 +124,37 @@ export class FrontDesk {
   // Self-bookings interrupted between saving the reservation and linking the event. Each one
   // either has an event carrying its token, which is linked to the client now, or never reached
   // the calendar and is dropped. Only reservations older than any create still in flight count.
+  // A withdrawn booking, or one that now clashes with something booked meanwhile, is removed
+  // first and settled only once the calendar confirms it is gone; otherwise it is retried next pass.
   async recover(now: number): Promise<void> {
     const stuck = this.#journal.unsettledBookings(now - SETTLE_AFTER_MS)
     if (stuck.length === 0) return
     await this.#executor.exclusive(async () => {
-      for (const { token, slot } of stuck) {
+      for (const { token, slot, withdrawn } of stuck) {
         const event = (await this.#calendar.list(slot.start, slot.end)).find(e => e.booking === token)
-        this.#journal.settleBooking(token, event?.id ?? null)
+        if (!event) {
+          this.#journal.settleBooking(token, null)
+          continue
+        }
+        if (withdrawn || (await this.#clashes(event.id, slot))) {
+          if (await this.#removed(event.id)) this.#journal.settleBooking(token, null)
+          continue
+        }
+        this.#journal.settleBooking(token, event.id)
       }
     })
+  }
+
+  async #clashes(eventId: string, slot: Slot): Promise<boolean> {
+    const pad = this.#settings.bufferMin * 60_000
+    return (await this.#calendar.list(slot.start - pad, slot.end + pad)).some(e => e.id !== eventId)
+  }
+
+  #removed(eventId: string): Promise<boolean> {
+    return this.#calendar.remove(eventId).then(
+      () => true,
+      () => false,
+    )
   }
 
   // One calendar read, whatever the client's booking history. A booking still being settled counts.
