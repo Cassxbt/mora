@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "pack": "npm run build && evenhub pack app.json dist",
+    "pack": "tsc --noEmit && node pack.mjs",
     "simulate": "node node_modules/@evenrealities/evenhub-simulator/bin/index.js",
     "test": "esbuild src/main.ts --bundle --format=esm --platform=neutral --log-level=warning --alias:@evenrealities/even_hub_sdk=./test/sdk-stub.ts --define:import.meta.env.VITE_MORA_API='\"http://mora.test\"' --outfile=test/.build/main.mjs && node --test --test-force-exit test/*.test.mjs"
   },
