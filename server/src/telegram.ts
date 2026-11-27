@@ -42,17 +42,23 @@ export function telegramApi(token: string, signal: () => AbortSignal): TelegramC
 // Long-polls one bot's updates until `running()` turns false, handing each over in order.
 export async function pollUpdates(call: TelegramCall, running: () => boolean, handle: (update: Update) => Promise<void>): Promise<void> {
   let offset = 0
+  let lastError = ''
   while (running()) {
     try {
       const res = await call('getUpdates', { offset, timeout: 25, allowed_updates: ['message', 'callback_query'] })
       // A refusal (another poller, a revoked token) must not turn into a tight retry loop.
       if (!res.ok) throw new Error(`getUpdates ${res.error_code}: ${res.description}`)
+      lastError = ''
       for (const update of (res.result ?? []) as Update[]) {
         offset = update.update_id + 1
         await handle(update).catch(error => console.error('telegram update failed', error))
       }
-    } catch {
+    } catch (error) {
       // Polling drops on flaky links are routine; the next poll resumes from the same offset.
+      // A new kind of failure, such as a revoked token, is logged once rather than every 3 seconds.
+      const message = error instanceof Error ? error.message : String(error)
+      if (message !== lastError) console.warn('telegram polling:', message)
+      lastError = message
       if (running()) await new Promise(r => setTimeout(r, POLL_BACKOFF_MS))
     }
   }
@@ -72,6 +78,7 @@ export class TelegramBot implements NoticePort {
   readonly #journal: Journal
   readonly #stylist: string
   readonly #profile: Profile
+  readonly #clientName: (firstName?: string) => string
   readonly #offsetMin: number
   readonly #now: () => number
   #desk: FrontDesk | null = null
@@ -85,8 +92,10 @@ export class TelegramBot implements NoticePort {
     offsetMin: number,
     now: () => number = Date.now,
     profile: Profile = PROFILES.studio,
+    clientName: (firstName?: string) => string = calendarName,
   ) {
     this.#profile = profile
+    this.#clientName = clientName
     this.#api = telegramApi(token, () => this.#stopping.signal)
     this.#journal = journal
     this.#stylist = stylist
@@ -218,7 +227,7 @@ export class TelegramBot implements NoticePort {
       await answer('No problem.')
       return this.#setButtons(query, [[{ text: 'Book a time', callback_data: 'book' }]])
     }
-    const result = await this.#desk.book(offerId, Number(choice), query.from.id, calendarName(query.from.first_name), this.#now()).catch(() => null)
+    const result = await this.#desk.book(offerId, Number(choice), query.from.id, this.#clientName(query.from.first_name), this.#now()).catch(() => null)
     if (result?.kind === 'booked') {
       await answer('Booked.')
       if (!query.message) return

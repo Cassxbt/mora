@@ -14,6 +14,10 @@ import { pollUpdates, telegramApi, TelegramBot, type TelegramCall, type Update }
 
 const MAX_SESSIONS = 50
 const IDLE_MS = 30 * 60_000
+// When every seat is taken, a sandbox nobody has touched for this long gives way to a new judge.
+const EVICT_AFTER_MS = 5 * 60_000
+// A sandbox is a demo, not a transcription service.
+const HEARS_PER_SANDBOX = 30
 const MIN = 60_000
 const STEP = 5 * MIN
 // Sam's day always reads mid-morning, so a judge at midnight gets the same working day as one at noon.
@@ -35,6 +39,9 @@ type Session = SandboxSession & {
   start: string
   bot: TelegramBot
   journal: Journal
+  executor: Executor
+  guestEvent: string
+  hears: number
   timers: Set<ReturnType<typeof setTimeout>>
   seenAt: number
   utcOffsetMin: number
@@ -47,10 +54,12 @@ export type SandboxOptions = {
   site: string
   now?: () => number
   simulatedReplyMs?: number
+  // The real salon's pairing code: a sandbox must never hand it out.
+  reservedCode?: string
 }
 
 export class Sandboxes {
-  readonly #options: Required<SandboxOptions>
+  readonly #options: Required<Omit<SandboxOptions, 'reservedCode'>> & Pick<SandboxOptions, 'reservedCode'>
   readonly #api: TelegramCall
   readonly #byKey = new Map<string, Session>()
   readonly #byStart = new Map<string, Session>()
@@ -69,13 +78,18 @@ export class Sandboxes {
 
   open(profile: ProfileName): SandboxSession | null {
     this.sweep()
-    if (this.#byKey.size >= MAX_SESSIONS) return null
     const now = this.#options.now()
+    if (this.#byKey.size >= MAX_SESSIONS) {
+      const stalest = [...this.#byKey.values()].reduce((a, b) => (b.seenAt < a.seenAt ? b : a))
+      if (now - stalest.seenAt < EVICT_AFTER_MS) return null
+      this.#close(stalest)
+    }
     const utcOffsetMin = samsOffset(now)
     const calendar = new MemoryCalendar()
     const journal = new Journal(':memory:')
     const settings = { utcOffsetMin, opening: '09:00', closing: '19:00', bufferMin: 0, serviceMin: 30, profile: PROFILES[profile] }
-    const bot = new TelegramBot(this.#options.token, journal, SAM, utcOffsetMin, this.#options.now, settings.profile)
+    // A judge appears as "Guest" everywhere, including any booking they make themselves.
+    const bot = new TelegramBot(this.#options.token, journal, SAM, utcOffsetMin, this.#options.now, settings.profile, () => 'Guest')
     const timers = new Set<ReturnType<typeof setTimeout>>()
     const notices = new SandboxNotices(bot, journal, this.#options.simulatedReplyMs, timers)
     const executor = new Executor(journal, calendar, notices, this.#options.now)
@@ -91,6 +105,9 @@ export class Sandboxes {
       mora: new Mora(calendar, executor, journal, settings),
       bot,
       journal,
+      executor,
+      guestEvent: guest.id,
+      hears: 0,
       timers,
       seenAt: now,
       utcOffsetMin,
@@ -107,6 +124,13 @@ export class Sandboxes {
     if (!session) return null
     session.seenAt = this.#options.now()
     return session.mora
+  }
+
+  mayHear(key: string): boolean {
+    const session = this.#byKey.get(key)
+    if (!session || session.hears >= HEARS_PER_SANDBOX) return false
+    session.hears++
+    return true
   }
 
   keyForCode(code: string): string | null {
@@ -151,6 +175,11 @@ export class Sandboxes {
     await this.#api('sendMessage', { chat_id: chatId, text: `This demo has ended. Start a new one at ${this.#options.site}/try` })
   }
 
+  // The demo bot answers getMe: shown on the public health check next to the real bot.
+  async alive(): Promise<boolean> {
+    return (await this.#api('getMe', {}).catch(() => null))?.ok === true
+  }
+
   async #join(session: Session, chatId: number): Promise<void> {
     if (!session.journal.bindClient(session.start, chatId)) {
       await this.#api('sendMessage', {
@@ -173,6 +202,13 @@ export class Sandboxes {
         `${SAM}'s local time. On ${SAM}'s lens you are "Guest".\n\n` +
         `Go back to the demo page and make ${SAM} run late. The new time comes here, and you decide.`,
     })
+    // Made Sam late before joining: the notice that found no chat is sent now instead.
+    const opId = session.journal.latestApplied(session.guestEvent)
+    const item = opId ? session.journal.operation(opId)?.items.find(i => i.eventId === session.guestEvent) : undefined
+    if (opId && item?.notice === 'unreachable') {
+      session.journal.setNotice(opId, item.eventId, 'none')
+      await session.executor.recover()
+    }
   }
 
   #close(session: Session): void {
@@ -186,7 +222,7 @@ export class Sandboxes {
   #freeCode(): string {
     for (;;) {
       const code = String(randomInt(100_000, 1_000_000))
-      if (!this.keyForCode(code)) return code
+      if (code !== this.#options.reservedCode && !this.keyForCode(code)) return code
     }
   }
 }
@@ -224,7 +260,7 @@ function samsOffset(now: number): number {
 
 // Anna is in the chair and due out in a few minutes; Ben, the judge and Chloe wait back to back;
 // Dan comes after a gap, so a 25-minute delay reaches three people and spares him.
-function seedDay(calendar: MemoryCalendar, journal: Journal, now: number, guestToken: string): { start: number; end: number } {
+function seedDay(calendar: MemoryCalendar, journal: Journal, now: number, guestToken: string): { id: string; start: number; end: number } {
   const base = now - (now % STEP)
   const slot = (label: string, from: number, to: number) => calendar.add(label, base + from * MIN, base + to * MIN, true, label)
   slot('Anna', -40, 10)
@@ -237,7 +273,7 @@ function seedDay(calendar: MemoryCalendar, journal: Journal, now: number, guestT
     journal.enroll(`sim-${label}`, label)
     journal.bindClient(`sim-${label}`, chatId)
   }
-  return { start: guest.start, end: guest.end }
+  return { id: guest.id, start: guest.start, end: guest.end }
 }
 
 function token(bytes: number): string {

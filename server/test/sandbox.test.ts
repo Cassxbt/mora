@@ -112,3 +112,37 @@ test('sandboxes are capped and expire when idle', () => {
   assert.equal(boxes.mora(first.key), null)
   assert.ok(boxes.open('studio'))
 })
+
+test('a judge who makes Sam late before joining still gets the message once they press Start', async () => {
+  const telegram = fakeTelegram()
+  try {
+    const boxes = sandboxes()
+    const session = boxes.open('interview')!
+    const preview = await session.mora.preview(NOW, { late: 25 })
+    await session.mora.commit(NOW, preview.planId, preview.freeAt, preview.chair, false)
+    assert.match(session.mora.status(NOW).lens, /Guest: no Telegram, call/)
+    await boxes.handle(start(502, session.startLink.split('=')[1]))
+    const notice = telegram.sent(502).find(c => /running about 25 min late/.test(String(c.params.text)))
+    assert.ok(notice, 'the delay notice arrives after joining')
+    assert.match(String(notice.params.text), /interview/)
+    assert.doesNotMatch(session.mora.status(NOW).lens, /no Telegram/)
+  } finally {
+    telegram.restore()
+  }
+})
+
+test('when every seat is taken, the longest-idle sandbox gives way to a new judge', () => {
+  let now = NOW
+  const boxes = sandboxes(() => now)
+  const first = boxes.open('studio')!
+  now += 6 * MIN
+  for (let i = 1; i < 50; i++) boxes.open('studio')
+  assert.ok(boxes.open('studio'), 'a sandbox idle for 6 minutes makes room')
+  assert.equal(boxes.mora(first.key), null)
+  assert.equal(boxes.open('studio'), null, 'nobody else has been idle long enough')
+})
+
+test('a sandbox pairing code never equals the real salon code', () => {
+  const boxes = new Sandboxes({ token: 't', bot: 'B', site: 'https://s', now: () => NOW, reservedCode: '123456' })
+  for (let i = 0; i < 50; i++) assert.notEqual(boxes.open('studio')!.code, '123456')
+})
