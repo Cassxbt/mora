@@ -17,7 +17,7 @@ The clearest evidence that telling people early is worth it comes from outside t
 ## What we do not know yet
 
 - **How often it happens, and how many people one delay reaches.** We have not found a study of either. We are asking working recruiters, HR people, freelancers and a stylist directly; their answers will be published here word for word, including the ones that say no.
-- **Whether the people waiting will use Telegram.** In the UAE, WhatsApp is the usual way to contact a business. Telegram is the channel the hackathon's ecosystem lives on, and Mora's notice layer is a single class (`NoticePort`) for exactly this reason.
+- **Whether the people waiting will use Telegram.** In the UAE, WhatsApp is the usual way to contact a business. Telegram is the reference integration, built for the ecosystem this hackathon serves; WhatsApp is the next channel. Mora's notices go through one interface (`NoticePort` in [`executor.ts`](../server/src/executor.ts)), so a second channel is a new adapter, not a new product.
 
 ## How it could make money (a hypothesis, not a result)
 
