@@ -1,6 +1,7 @@
 import { randomBytes, randomInt } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { profileNamed } from './profile.ts'
 
 const env = (name: string, fallback: string) => process.env[name] ?? fallback
 const keys = env('MORA_KEYS', '.keys')
@@ -10,6 +11,8 @@ export const config = {
   port: Number(env('MORA_PORT', '8787')),
   db: env('MORA_DB', 'mora.db'),
   stylist: env('MORA_STYLIST', 'Sam'),
+  // The words on the lens and in messages: studio (salons, trainers), interview (recruiters), calls.
+  profile: profileNamed(env('MORA_PROFILE', 'studio')),
   // One salon, one fixed UTC offset in minutes (choose a zone without daylight saving, or update it when the clocks change).
   utcOffsetMin: Number(env('MORA_UTC_OFFSET_MIN', '60')),
   opening: env('MORA_OPENING', '09:00'),

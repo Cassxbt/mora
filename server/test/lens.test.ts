@@ -1,8 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { Item, Operation } from '../src/journal.ts'
-import { previewLens, statusLens } from '../src/lens.ts'
-import type { Plan } from '../src/planner.ts'
+import { bookedText, noticeText, previewLens, statusLens } from '../src/lens.ts'
+import type { Appointment, Plan } from '../src/planner.ts'
+import { PROFILES } from '../src/profile.ts'
 
 // About ten lines of text fit on the 576x288 lens; anything past that is cut off.
 const LENS_LINES = 10
@@ -73,4 +74,21 @@ test('a status with many exceptions, today and earlier, still fits on the lens a
 test('a short status keeps the full earlier list', () => {
   const lens = statusLens(operation([item('Ben', { reply: 'accepted' })]), [item('Dan', { reply: 'call' })], 0)
   assert.match(lens, /Earlier today:\nDan: no time works, follow up/)
+})
+
+test('each profile speaks its own words; the salon stays the default', () => {
+  const anna: Appointment = { id: 'anna', label: 'Anna', start: 0, end: min(60), movable: true }
+  const ask = (profile?: (typeof PROFILES)[keyof typeof PROFILES]) => previewLens(shift(2), anna, true, () => true, 0, '19:00', profile)
+  assert.match(ask(), /Anna in chair\?/)
+  assert.match(ask(), /Tap if Anna is in the chair/)
+  for (const profile of [PROFILES.interview, PROFILES.calls]) {
+    assert.doesNotMatch(ask(profile), /chair/)
+    assert.match(ask(profile), /Tap if you're with Anna/)
+  }
+  assert.match(ask(PROFILES.interview), /With Anna\?/)
+  assert.match(ask(PROFILES.calls), /On a call with Anna\?/)
+  const slot = { start: min(80), end: min(110) }
+  assert.match(noticeText('Sam', min(60), slot, 0, PROFILES.interview), /Your 01:00 interview is now 01:20/)
+  assert.match(noticeText('Sam', min(60), slot, 0), /Your 01:00 appointment is now/)
+  assert.match(bookedText('Sam', 'Today 01:20', min(110), 0, PROFILES.calls), /Your call with Sam is now Today 01:20/)
 })

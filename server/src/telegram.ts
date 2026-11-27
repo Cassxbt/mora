@@ -4,6 +4,7 @@ import type { Item, Journal, Offer } from './journal.ts'
 import { bookedText, clock, noticeText } from './lens.ts'
 import { fetchConnected } from './net.ts'
 import { DAY_MS, localMidnight } from './time.ts'
+import { PROFILES, type Profile } from './profile.ts'
 
 const TIMEOUT_MS = 40_000
 const POLL_BACKOFF_MS = 3_000
@@ -27,6 +28,7 @@ export class TelegramBot implements NoticePort {
   readonly #token: string
   readonly #journal: Journal
   readonly #stylist: string
+  readonly #profile: Profile
   readonly #offsetMin: number
   readonly #now: () => number
   #desk: FrontDesk | null = null
@@ -34,7 +36,15 @@ export class TelegramBot implements NoticePort {
   #running = false
   #stopping = new AbortController()
 
-  constructor(token: string, journal: Journal, stylist: string, offsetMin: number, now: () => number = Date.now) {
+  constructor(
+    token: string,
+    journal: Journal,
+    stylist: string,
+    offsetMin: number,
+    now: () => number = Date.now,
+    profile: Profile = PROFILES.studio,
+  ) {
+    this.#profile = profile
     this.#token = token
     this.#journal = journal
     this.#stylist = stylist
@@ -44,7 +54,7 @@ export class TelegramBot implements NoticePort {
 
   async send(item: Item, chatId: number): Promise<'sent' | 'unreachable'> {
     const position = this.#journal.operation(item.opId)!.items.findIndex(i => i.eventId === item.eventId)
-    const text = noticeText(this.#stylist, item.fromStart, { start: item.toStart, end: item.toEnd }, this.#offsetMin)
+    const text = noticeText(this.#stylist, item.fromStart, { start: item.toStart, end: item.toEnd }, this.#offsetMin, this.#profile)
     const res = await this.#api('sendMessage', {
       chat_id: chatId,
       text,
@@ -243,7 +253,7 @@ export class TelegramBot implements NoticePort {
         await this.#api('editMessageText', {
           chat_id: query.message.chat.id,
           message_id: query.message.message_id,
-          text: bookedText(this.#stylist, this.#when(result.slot.start), result.slot.end, this.#offsetMin),
+          text: bookedText(this.#stylist, this.#when(result.slot.start), result.slot.end, this.#offsetMin, this.#profile),
           reply_markup: { inline_keyboard: [] },
         })
         return

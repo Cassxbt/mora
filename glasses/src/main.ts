@@ -63,7 +63,7 @@ await bridge.createStartUpPageContainer(
         new MenuItemProperty({ itemName: 'Running 10 late', itemID: MENU.late10 }),
         new MenuItemProperty({ itemName: 'Running 20 late', itemID: MENU.late20 }),
         new MenuItemProperty({ itemName: 'Running 30 late', itemID: MENU.late30 }),
-        new MenuItemProperty({ itemName: 'Someone else in chair', itemID: MENU.switchChair }),
+        new MenuItemProperty({ itemName: 'With someone else', itemID: MENU.switchChair }),
         new MenuItemProperty({ itemName: 'Refresh', itemID: MENU.refresh }),
       ],
     }),
@@ -79,7 +79,7 @@ let lastLens = ''
 let base = ''
 let hintTimer: ReturnType<typeof setTimeout> | undefined
 let preview: Preview | null = null
-// The wearer said who is in the chair (a tap on the question, or "Someone else in chair").
+// The wearer said who they are with (a tap on the question, or "With someone else").
 let chairSure = false
 let target: number | null = null
 let request = 0
@@ -217,7 +217,7 @@ async function send(plan: Preview): Promise<void> {
       show('preview', `Day changed. Check again:\n${result.stale.lens}`)
       return
     }
-    // Who was in the chair is settled for this change only; the next delay asks afresh.
+    // Who the wearer is with is settled for this change only; the next delay asks afresh.
     chairSure = false
     await showStatus()
   } catch (error) {
@@ -326,7 +326,7 @@ async function hear(): Promise<void> {
 
 function switchChair(): void {
   if (screen !== 'preview' || !preview) return hint('Plan a delay first')
-  if (preview.chairOptions.length < 2) return show('preview', `Only one client could be in the chair.\n\n${preview.lens}`)
+  if (preview.chairOptions.length < 2) return show('preview', `Only one person could be with you.\n\n${preview.lens}`)
   const next = preview.chairOptions[(preview.chairOptions.indexOf(preview.chair ?? '') + 1) % preview.chairOptions.length]
   chairSure = true
   void showPreview({ chair: next, freeAt: target ?? undefined })

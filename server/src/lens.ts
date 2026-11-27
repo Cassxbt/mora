@@ -2,6 +2,7 @@
 // ASCII only: the glasses font is not guaranteed to carry symbols.
 import type { Item, Operation } from './journal.ts'
 import type { Appointment, Plan } from './planner.ts'
+import { PROFILES, type Profile } from './profile.ts'
 import { localMidnight } from './time.ts'
 
 // Calendar titles are free text: keep them short and printable on the lens.
@@ -30,8 +31,8 @@ export function clock(t: number, offsetMin: number): string {
   return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`
 }
 
-// `ask`: more than one client could be in the chair. The name becomes a question; a tap confirms
-// it and "Someone else in chair" changes it, and only then can the plan be sent.
+// `ask`: more than one client could be the one the wearer is with. The name becomes a question; a
+// tap confirms it and "With someone else" changes it, and only then can the plan be sent.
 export function previewLens(
   plan: Plan,
   chair: Appointment | undefined,
@@ -39,9 +40,10 @@ export function previewLens(
   isClient: (id: string) => boolean,
   offsetMin: number,
   closing: string,
+  profile: Profile = PROFILES.studio,
 ): string {
   const at = (t: number) => clock(t, offsetMin)
-  const head = `FREE AT ${at(plan.readyAt)}${chair ? `   ${name(chair.label)} in chair${ask ? '?' : ''}` : ''}`
+  const head = `FREE AT ${at(plan.readyAt)}${chair ? `   ${profile.withNow(name(chair.label))}${ask ? '?' : ''}` : ''}`
   if (plan.kind === 'refused') {
     const why =
       plan.reason === 'closing'
@@ -55,22 +57,28 @@ export function previewLens(
     plan.moves.map(m => `${at(m.from.start)} > ${at(m.to.start)}  ${name(m.label)}`),
     NAMED_MOVES,
   )
-  const action = ask && chair ? `Tap if ${name(chair.label)} is in the chair` : 'Tap to send   Scroll to adjust'
+  const action = ask && chair ? profile.confirm(name(chair.label)) : 'Tap to send   Scroll to adjust'
   // The gap above the action goes first when six names need the room.
   const gap = lines.length > 4 ? [] : ['']
   return [head, `Move ${plan.moves.length} - spare ${plan.spared.filter(isClient).length}`, '', ...lines, ...gap, action].join('\n')
 }
 
 // The message an affected client receives. The judge site renders this same function.
-export function noticeText(stylist: string, from: number, to: { start: number; end: number }, offsetMin: number): string {
+export function noticeText(
+  stylist: string,
+  from: number,
+  to: { start: number; end: number },
+  offsetMin: number,
+  profile: Profile = PROFILES.studio,
+): string {
   const at = (t: number) => clock(t, offsetMin)
   const late = Math.round((to.start - from) / 60_000)
-  return `${stylist} is running about ${late} min late.\nYour ${at(from)} appointment is now ${at(to.start)}–${at(to.end)}.`
+  return `${stylist} is running about ${late} min late.\nYour ${at(from)} ${profile.visit} is now ${at(to.start)}–${at(to.end)}.`
 }
 
 // The confirmation a client sees after picking a new time. `when` is "Today 18:15" or "Tomorrow 09:00".
-export function bookedText(stylist: string, when: string, end: number, offsetMin: number): string {
-  return `Booked. Your appointment with ${stylist} is now ${when}–${clock(end, offsetMin)}.`
+export function bookedText(stylist: string, when: string, end: number, offsetMin: number, profile: Profile = PROFILES.studio): string {
+  return `Booked. Your ${profile.visit} with ${stylist} is now ${when}–${clock(end, offsetMin)}.`
 }
 
 // After a tap the lens shows only what still needs the wearer, including earlier changes today.

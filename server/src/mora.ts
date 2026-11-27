@@ -5,8 +5,9 @@ import { previewLens, statusLens } from './lens.ts'
 import type { Heard } from './voice.ts'
 import { atClock, localMidnight } from './time.ts'
 import { chairCandidates, defaultFreeAt, plan, waiting, type Appointment, type Plan } from './planner.ts'
+import type { Profile } from './profile.ts'
 
-export type Settings = { utcOffsetMin: number; closing: string; bufferMin: number }
+export type Settings = { utcOffsetMin: number; closing: string; bufferMin: number; profile?: Profile }
 
 export type Preview = {
   planId: string
@@ -58,7 +59,7 @@ export class Mora {
       canSend: sendable && !ask,
       confirmChair: ask,
       moving: result.kind === 'shift' ? result.moves.length : 0,
-      lens: previewLens(result, chair, ask, id => clients.has(id), this.#settings.utcOffsetMin, this.#settings.closing),
+      lens: previewLens(result, chair, ask, id => clients.has(id), this.#settings.utcOffsetMin, this.#settings.closing, this.#settings.profile),
     }
   }
 

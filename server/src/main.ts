@@ -12,7 +12,7 @@ import { OpenAITranscriber } from './voice.ts'
 const journal = new Journal(config.db)
 const { client, refreshToken } = config.google()
 const calendar = new GoogleCalendar({ ...client, refreshToken }, config.utcOffsetMin)
-const bot = new TelegramBot(config.telegramToken(), journal, config.stylist, config.utcOffsetMin)
+const bot = new TelegramBot(config.telegramToken(), journal, config.stylist, config.utcOffsetMin, Date.now, config.profile)
 const executor = new Executor(journal, calendar, bot, Date.now, config.bufferMin * 60_000)
 const mora = new Mora(calendar, executor, journal, config)
 const desk = new FrontDesk(calendar, executor, journal, config)
