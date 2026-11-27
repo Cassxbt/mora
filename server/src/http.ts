@@ -11,9 +11,10 @@ const PAIR_ATTEMPTS_PER_WINDOW = 5
 const MAX_BODY_BYTES = 16 * 1024
 // Twelve seconds of 16 kHz 16-bit mono speech.
 const MAX_AUDIO_BYTES = 12 * 16_000 * 2
-// Five demo days per visitor per ten minutes is plenty for a person and useless for a script.
+// Twenty demo days per address per ten minutes: a panel of judges behind one venue's network
+// still gets a day each, and a script still cannot fill every seat.
 const SANDBOX_WINDOW_MS = 10 * 60_000
-const SANDBOX_OPENS_PER_WINDOW = 5
+const SANDBOX_OPENS_PER_WINDOW = 20
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -35,6 +36,8 @@ export type Demo = {
   open(profile: ProfileName): Pick<SandboxSession, 'key' | 'code' | 'startLink' | 'profile'> | null
   mora(key: string): Mora | null
   keyForCode(code: string): string | null
+  // Counts one transcription against the sandbox; false once its allowance is spent.
+  mayHear(key: string): boolean
 }
 
 // The real salon: one pairing code and one key, both compared in constant time.
@@ -53,8 +56,13 @@ export function serve(
   health: () => Promise<unknown> = async () => ({ ok: true }),
   demo: Demo | null = null,
 ) {
-  let pairAttempts: number[] = []
+  const pairAttempts = new Map<string, number[]>()
   const opens = new Map<string, number[]>()
+  // Recent events per visitor inside a window; the map is pruned as it is read.
+  const recent = (log: Map<string, number[]>, visitor: string, windowMs: number) => {
+    for (const [key, times] of log) if (times.every(t => now() - t >= windowMs)) log.delete(key)
+    return (log.get(visitor) ?? []).filter(t => now() - t < windowMs)
+  }
   const server = createServer(async (req, res) => {
     if (req.method === 'OPTIONS') return reply(res, 204)
     const url = new URL(req.url ?? '/', 'http://local')
@@ -62,9 +70,10 @@ export function serve(
       // Public and data-free: whether each provider answers, for the proof page.
       if (req.method === 'GET' && url.pathname === '/health') return reply(res, 200, await health())
       if (req.method === 'POST' && url.pathname === '/pair') {
-        pairAttempts = pairAttempts.filter(t => now() - t < PAIR_WINDOW_MS)
-        if (pairAttempts.length >= PAIR_ATTEMPTS_PER_WINDOW) return reply(res, 429, { error: 'too many tries, wait a minute' })
-        pairAttempts.push(now())
+        const visitor = clientAddress(req)
+        const tries = recent(pairAttempts, visitor, PAIR_WINDOW_MS)
+        if (tries.length >= PAIR_ATTEMPTS_PER_WINDOW) return reply(res, 429, { error: 'too many tries, wait a minute' })
+        pairAttempts.set(visitor, [...tries, now()])
         const { code } = ((await readJson(req)) ?? {}) as { code?: unknown }
         const key = devices.pair(String(code ?? '')) ?? demo?.keyForCode(String(code ?? '')) ?? null
         if (!key) return reply(res, 401, { error: 'wrong code' })
@@ -73,18 +82,19 @@ export function serve(
       if (req.method === 'POST' && url.pathname === '/sandbox') {
         if (!demo) return reply(res, 503, { error: 'demo unavailable' })
         const { profile } = ((await readJson(req)) ?? {}) as { profile?: unknown }
-        if (typeof profile !== 'string' || !(profile in PROFILES)) throw new BadRequest('profile')
+        if (typeof profile !== 'string' || !Object.hasOwn(PROFILES, profile)) throw new BadRequest('profile')
         const visitor = clientAddress(req)
-        const recent = (opens.get(visitor) ?? []).filter(t => now() - t < SANDBOX_WINDOW_MS)
-        if (recent.length >= SANDBOX_OPENS_PER_WINDOW) return reply(res, 429, { error: 'too many demos, wait a few minutes' })
-        opens.set(visitor, [...recent, now()])
+        const opened = recent(opens, visitor, SANDBOX_WINDOW_MS)
+        if (opened.length >= SANDBOX_OPENS_PER_WINDOW) return reply(res, 429, { error: 'too many demos, wait a few minutes' })
         const session = demo.open(profile as ProfileName)
         if (!session) return reply(res, 503, { error: 'every demo seat is taken, try again in a few minutes' })
+        opens.set(visitor, [...opened, now()])
         const { key, code, startLink } = session
         return reply(res, 200, { key, code, startLink, profile: session.profile })
       }
       const deviceKey = String(req.headers['x-mora-key'] ?? '')
-      const mora = devices.mora(deviceKey) ?? demo?.mora(deviceKey) ?? null
+      const salonMora = devices.mora(deviceKey)
+      const mora = salonMora ?? demo?.mora(deviceKey) ?? null
       if (!mora) return reply(res, 401, { error: 'unknown device' })
       if (req.method === 'GET' && url.pathname === '/preview') {
         const positive = (name: string) => {
@@ -106,6 +116,7 @@ export function serve(
       }
       if (req.method === 'POST' && url.pathname === '/hear') {
         if (!voice) return reply(res, 503, { error: 'voice unavailable' })
+        if (!salonMora && !demo?.mayHear(deviceKey)) return reply(res, 429, { error: 'voice limit reached for this demo' })
         const audio = await readBody(req, MAX_AUDIO_BYTES)
         if (!sounds(audio)) return reply(res, 200, { heard: null })
         let said: string
@@ -134,10 +145,11 @@ export function serve(
   return server
 }
 
-// Behind Caddy every request comes from loopback; the visitor is the first forwarded address.
+// Behind Caddy every request comes from loopback. The last forwarded address is the one Caddy
+// itself appended; earlier entries are whatever the client claimed.
 function clientAddress(req: IncomingMessage): string {
   const direct = req.socket.remoteAddress ?? ''
-  const forwarded = String(req.headers['x-forwarded-for'] ?? '').split(',')[0].trim()
+  const forwarded = String(req.headers['x-forwarded-for'] ?? '').split(',').at(-1)!.trim()
   return /^(::1|127\.|::ffff:127\.)/.test(direct) && forwarded ? forwarded : direct
 }
 

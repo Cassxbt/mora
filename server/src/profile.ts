@@ -17,6 +17,6 @@ export const PROFILES = {
 export type ProfileName = keyof typeof PROFILES
 
 export function profileNamed(name: string): Profile {
-  if (!(name in PROFILES)) throw new Error(`Unknown profile "${name}": use ${Object.keys(PROFILES).join(', ')}`)
+  if (!Object.hasOwn(PROFILES, name)) throw new Error(`Unknown profile "${name}": use ${Object.keys(PROFILES).join(', ')}`)
   return PROFILES[name as ProfileName]
 }

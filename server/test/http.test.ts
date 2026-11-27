@@ -53,6 +53,7 @@ test('a judge sandbox opens per visitor, its key and code work like a device, an
     open: profile => (opened.push(profile), { key: 'sandbox-key', code: '654321', startLink: 'https://t.me/Demo?start=x', profile }),
     mora: key => (key === 'sandbox-key' ? sandbox : null),
     keyForCode: code => (code === '654321' ? 'sandbox-key' : null),
+    mayHear: () => true,
   }
   await withServer(
     async base => {
@@ -62,14 +63,16 @@ test('a judge sandbox opens per visitor, its key and code work like a device, an
       assert.equal(first.status, 200)
       assert.deepEqual(await first.json(), { key: 'sandbox-key', code: '654321', startLink: 'https://t.me/Demo?start=x', profile: 'interview' })
       assert.equal((await open({ profile: 'karaoke' })).status, 400)
+      assert.equal((await open({ profile: 'constructor' })).status, 400, 'inherited names are not profiles')
       const status = await fetch(`${base}/status`, { headers: { 'X-Mora-Key': 'sandbox-key' } })
       assert.equal((await status.json()).lens, 'SANDBOX')
       const pair = await fetch(`${base}/pair`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: '654321' }) })
       assert.deepEqual(await pair.json(), { key: 'sandbox-key' })
-      for (let i = 0; i < 4; i++) await open({ profile: 'studio' })
+      for (let i = 0; i < 19; i++) await open({ profile: 'studio' })
       assert.equal((await open({ profile: 'studio' })).status, 429)
       assert.equal((await open({ profile: 'studio' }, '198.51.100.9')).status, 200, 'another visitor is not affected')
-      assert.equal(opened.length, 6)
+      assert.equal((await open({ profile: 'studio' }, '10.0.0.1, 198.51.100.9')).status, 200, 'the proxy-appended address counts, not a forged first entry')
+      assert.equal(opened.length, 22)
     },
     undefined,
     demo,
@@ -79,5 +82,15 @@ test('a judge sandbox opens per visitor, its key and code work like a device, an
 test('without a demo bot the sandbox is unavailable, not broken', async () => {
   await withServer(async base => {
     assert.equal((await fetch(`${base}/sandbox`, { method: 'POST', body: '{"profile":"studio"}' })).status, 503)
+  })
+})
+
+test('pairing attempts are limited per visitor, so one guesser cannot lock out another', async () => {
+  await withServer(async base => {
+    const pair = (code: string, ip: string) =>
+      fetch(`${base}/pair`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': ip }, body: JSON.stringify({ code }) })
+    for (let i = 0; i < 5; i++) await pair('000000', '203.0.113.50')
+    assert.equal((await pair('123456', '203.0.113.50')).status, 429)
+    assert.equal((await pair('123456', '203.0.113.51')).status, 200)
   })
 })
