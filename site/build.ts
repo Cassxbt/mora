@@ -1,6 +1,6 @@
 // Builds the judge site into site/dist. Every number on the page comes from running the code:
 // the evaluation from eval/score.ts, the test counts from `npm test`, the commit from git.
-//   MORA_HOST=host.sslip.io MORA_BOT=bot_username npm run build:site
+//   MORA_HOST=moralens.xyz MORA_BOT=bot_username npm run build:site
 import { execFileSync, spawnSync } from 'node:child_process'
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { build } from 'esbuild'

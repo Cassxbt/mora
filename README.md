@@ -9,13 +9,13 @@
 ![Tests](https://img.shields.io/badge/tests-131%20passing-10b981)
 ![Even G2](https://img.shields.io/badge/Even%20G2-Even%20Hub%20SDK%200.0.16-111111)
 ![Sponsors](https://img.shields.io/badge/Google%20Calendar%20·%20Telegram-live-26A5E4)
-[![Live](https://img.shields.io/badge/live-35--176--108--9.sslip.io-0c0e0d)](https://35-176-108-9.sslip.io)
+[![Live](https://img.shields.io/badge/live-moralens.xyz-0c0e0d)](https://moralens.xyz)
 
 ### Mora works out who your delay actually reaches, moves only them, and lets each one decide.
 
 You are forty minutes into an interview that is going well, and it will run over. Three candidates are waiting. **Mora on Even G2** turns one spoken phrase into a plan: it moves only the bookings the delay reaches in **Google Calendar**, asks each person on **Telegram**, and leaves one thing on your lens: who still needs you.
 
-**[ Try it on your phone ↗ ](https://35-176-108-9.sslip.io/try)** · **[ Proof ↗ ](https://35-176-108-9.sslip.io/proof)** · **[ Verify in 90 seconds ](#verify-it-yourself-in-90-seconds)** · **[ Run it locally ](#run-it-locally)**
+**[ Try it on your phone ↗ ](https://moralens.xyz/try)** · **[ Proof ↗ ](https://moralens.xyz/proof)** · **[ Verify in 90 seconds ](#verify-it-yourself-in-90-seconds)** · **[ Run it locally ](#run-it-locally)**
 
 </div>
 
@@ -77,17 +77,17 @@ The evidence so far is salon-shaped: the 32 labelled days and the live runs use 
 
 ## Verify it yourself in 90 seconds
 
-**1. Run the loop on your own phone.** Open [/try](https://35-176-108-9.sslip.io/try), pick a day, press Start in Telegram, make Sam late. The message lands on your phone, you answer it, and Sam's lens updates on the page. Each visitor gets a private demo day running the production planner, executor, journal and bot; only the calendar is in memory ([what is real](#whats-real-vs-simplified--the-honesty-table)).
+**1. Run the loop on your own phone.** Open [/try](https://moralens.xyz/try), pick a day, press Start in Telegram, make Sam late. The message lands on your phone, you answer it, and Sam's lens updates on the page. Each visitor gets a private demo day running the production planner, executor, journal and bot; only the calendar is in memory ([what is real](#whats-real-vs-simplified--the-honesty-table)).
 
 **2. Ask the live server.**
 
 ```bash
-curl https://35-176-108-9.sslip.io/health
+curl https://moralens.xyz/health
 # {"revision":"…","calendar":{"ok":true,"ms":198},"telegram":{"ok":true,"ms":42},"voice":true,
 #  "recovery":{"at":…,"ok":true},"clients":{…},"sandboxes":…}
 ```
 
-The [proof page](https://35-176-108-9.sslip.io/proof) shows the same checks, turns a row red when it fails, and recomputes the evaluation in your browser.
+The [proof page](https://moralens.xyz/proof) shows the same checks, turns a row red when it fails, and recomputes the evaluation in your browser.
 
 **3. Run every claim.**
 

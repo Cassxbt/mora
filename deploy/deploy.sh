@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Ships the committed tree to the server, builds the glasses app and the judge site for its HTTPS
 # origin, and restarts. The site build runs the full test suite first.
-#   MORA_SSH=ubuntu@host MORA_HOST=host.sslip.io deploy/deploy.sh
+#   MORA_SSH=ubuntu@host MORA_HOST=moralens.xyz deploy/deploy.sh
 set -euo pipefail
 : "${MORA_SSH:?ubuntu@host}" "${MORA_HOST:?public hostname}"
 KEY=${MORA_SSH_KEY:-.keys/lightsail_ed25519}

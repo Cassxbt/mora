@@ -23,3 +23,8 @@
 		file_server
 	}
 }
+
+# The address Mora used before it had a domain, and www, both lead to the one origin.
+35-176-108-9.sslip.io, www.{$MORA_HOST} {
+	redir https://{$MORA_HOST}{uri} permanent
+}

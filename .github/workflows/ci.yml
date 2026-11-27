@@ -24,7 +24,7 @@ jobs:
       - name: Build the Even Hub package
         run: npm run pack --prefix glasses
         env:
-          MORA_API: https://35-176-108-9.sslip.io
+          MORA_API: https://moralens.xyz
       - uses: actions/upload-artifact@v4
         with:
           name: mora-ehpk

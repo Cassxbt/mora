@@ -2,7 +2,7 @@
   "package_id": "com.cassxbt.mora",
   "edition": "202601",
   "name": "Mora",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "min_app_version": "2.2.10",
   "min_sdk_version": "0.0.16",
   "entrypoint": "index.html",
@@ -11,7 +11,7 @@
       "name": "network",
       "desc": "Reads today's appointments and sends the schedule change you approve to your Mora server.",
       "whitelist": [
-        "https://35-176-108-9.sslip.io",
+        "https://moralens.xyz",
         "http://localhost:8787"
       ]
     },
