@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mora · Your demo day</title>
+<meta name="description" content="Open a private demo day, join it on Telegram as the next person waiting, make the host run late and answer on your own phone.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23070807'/%3E%3Crect x='6' y='13' width='20' height='3' fill='%2339ff7a'/%3E%3Crect x='6' y='19' width='12' height='3' fill='%2339ff7a'/%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Mora">
+<meta name="theme-color" content="#070807">
+<meta property="og:title" content="Mora · Your demo day">
+<meta property="og:description" content="Make the host run late and get the message on your own phone.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&family=Geist+Mono:wght@400;500&family=Doto:wght@800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body class="try-page">
+<header class="bar">
+  <a class="wordmark" href="/">Mora</a>
+  <nav>
+    <a href="/#live">How it works</a>
+    <a href="/proof">Proof</a>
+  </nav>
+</header>
+
+<main>
+<section class="dark try-head">
+  <p class="eyebrow">Your demo day</p>
+  <h1>Be the one who's waiting.</h1>
+  <p class="lede">Sam is running behind. Open a private demo day, join it on Telegram as Sam's next person, then make Sam late. The message lands on your own phone, and you decide.</p>
+</section>
+
+<section class="dark try-flow" aria-live="polite">
+  <ol class="steps">
+    <li id="step-scene" class="step">
+      <span class="n">1</span>
+      <div>
+        <h2>Pick Sam's day.</h2>
+        <div class="choices" role="group" aria-label="Scene">
+          <button type="button" class="button" data-profile="interview">Recruiter · interview day</button>
+          <button type="button" class="button ghost" data-profile="studio">Stylist · salon</button>
+          <button type="button" class="button ghost" data-profile="calls">Founder · back-to-back calls</button>
+        </div>
+        <p id="scene-note" class="note"></p>
+      </div>
+    </li>
+    <li id="step-join" class="step" hidden>
+      <span class="n">2</span>
+      <div>
+        <h2>Join on Telegram.</h2>
+        <p class="note">Press Start in the chat that opens. You become "Guest", Sam's next booking. Mora messages only a chat that pressed Start on this link.</p>
+        <a id="join" class="button" href="#" target="_blank" rel="noopener">Open in Telegram</a>
+      </div>
+    </li>
+    <li id="step-late" class="step" hidden>
+      <span class="n">3</span>
+      <div class="stage">
+        <div>
+          <h2>Make Sam late.</h2>
+          <div class="choices" role="group" aria-label="How late">
+            <button type="button" class="button ghost" data-late="10">10 min</button>
+            <button type="button" class="button ghost" data-late="25">25 min</button>
+            <button type="button" class="button ghost" data-late="40">40 min</button>
+          </div>
+          <button id="tap" type="button" class="button" disabled>Tap to send</button>
+          <p id="tap-note" class="note">Pick a delay to see what Sam's lens proposes.</p>
+        </div>
+        <figure class="lens-panel">
+          <div class="lens"><pre id="lens">Mora is ready.</pre></div>
+          <figcaption>Sam's lens, live from this server · times are Sam's local time</figcaption>
+        </figure>
+      </div>
+    </li>
+  </ol>
+</section>
+
+<section class="paper try-facts">
+  <p class="eyebrow">What is real here</p>
+  <table class="spec">
+    <tr><th>Real</th><td>The planner, the guarded executor, the journal and the Telegram bot are Mora's production code. The message on your phone and your answer are real Telegram.</td></tr>
+    <tr><th>Simulated</th><td>Sam's calendar is held in memory with Google's conditional-write rules. Ben, Chloe and Dan are simulated clients who confirm on their own. The real Google Calendar path is shown on the <a href="/proof">proof page</a>.</td></tr>
+    <tr><th>Kept</th><td>Your Telegram chat id, inside this demo only. Sam's lens shows you as "Guest", never by name. The demo is deleted after 30 idle minutes.</td></tr>
+  </table>
+  <details id="glasses" hidden>
+    <summary>Drive it from the official G2 simulator instead</summary>
+    <pre class="cmd" id="glasses-cmd"></pre>
+  </details>
+</section>
+</main>
+
+<footer class="foot">
+  <span>Mora · built for Heads Up: Even Realities Hackathon, Nov 2026 · MIT</span>
+  <span>commit <code>{{revision}}</code> · <a href="/proof">proof</a></span>
+</footer>
+<script type="module" src="assets/try.js"></script>
+</body>
+</html>

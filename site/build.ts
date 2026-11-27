@@ -52,7 +52,7 @@ const values: Record<string, string> = {
 rmSync(dist, { recursive: true, force: true })
 mkdirSync(`${dist}/assets`, { recursive: true })
 await build({
-  entryPoints: { home: `${site}src/home.ts`, proof: `${site}src/proof.ts` },
+  entryPoints: { home: `${site}src/home.ts`, proof: `${site}src/proof.ts`, try: `${site}src/try.ts` },
   bundle: true,
   format: 'esm',
   minify: true,
@@ -60,7 +60,7 @@ await build({
   outdir: `${dist}/assets`,
   logLevel: 'warning',
 })
-for (const page of ['index.html', 'proof.html']) {
+for (const page of ['index.html', 'proof.html', 'try.html']) {
   const html = readFileSync(`${site}${page}`, 'utf8').replace(/\{\{(\w+)\}\}/g, (_, key: string) => {
     if (!(key in values)) throw new Error(`${page}: no value for {{${key}}}`)
     return values[key]

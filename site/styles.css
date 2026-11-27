@@ -185,6 +185,26 @@ figcaption { margin-top: 10px; font-size: 13px; color: var(--dim); }
 
 .foot { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 32px var(--gutter); border-top: 1px solid var(--hairline); font-size: 13px; color: var(--dim); }
 
+/* Try page: the judge's own demo day */
+.try-head { padding-bottom: 32px; }
+.try-flow { padding-top: 24px; }
+.steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 1px; background: var(--hairline); border: 1px solid var(--hairline); }
+.step { display: grid; grid-template-columns: 56px 1fr; gap: 24px; padding: 36px 32px; background: var(--panel); }
+.step[hidden] { display: none; }
+.step > .n { font: 800 34px/1 Doto, "Geist Mono", monospace; color: var(--phosphor); }
+.step h2 { font-size: clamp(24px, 3vw, 32px); margin: 0 0 18px; }
+.step .note { margin: 14px 0 0; }
+.choices { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+button.button { border: 0; cursor: pointer; font-family: inherit; }
+button.button:disabled { opacity: .35; cursor: default; }
+.button.ghost { background: transparent; color: var(--text); box-shadow: inset 0 0 0 1px var(--hairline); }
+.button.ghost:hover { background: var(--hairline); }
+.step .stage { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 32px; background: none; border: 0; align-items: start; }
+.step .lens-panel figcaption { margin-top: 10px; font-size: 12px; color: var(--dim); }
+.try-facts details { margin-top: 32px; }
+.try-facts summary { cursor: pointer; font-size: 15px; }
+.try-facts .cmd { margin-top: 14px; }
+
 /* Proof page */
 .proof-head { padding-bottom: 40px; }
 .checks { list-style: none; padding: 0; margin: 40px 0 0; border-top: 1px solid var(--hairline); }
@@ -211,6 +231,8 @@ summary { cursor: pointer; font: 13px "Geist Mono", monospace; text-transform: u
 [data-reveal] { transition: opacity .6s var(--ease), transform .6s var(--ease); }
 
 @media (max-width: 960px) {
+  .step { grid-template-columns: 1fr; gap: 12px; padding: 28px 20px; }
+  .step .stage { grid-template-columns: 1fr; }
   .grid > .copy, .hero .grid > .copy, .grid > .body, .grid > .hero-lens, .grid > .evidence-pair { grid-column: 1 / -1; }
   .stage, .ways { grid-template-columns: minmax(0, 1fr); }
   .panel { min-height: 0; }

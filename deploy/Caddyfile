@@ -8,7 +8,7 @@
 		-Server
 	}
 	redir /proof/ /proof
-	@api path /pair /preview /commit /hear /status /health
+	@api path /pair /preview /commit /hear /status /health /sandbox
 	handle @api {
 		reverse_proxy 127.0.0.1:8787
 	}
