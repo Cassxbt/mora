@@ -12,6 +12,15 @@ const printable = (text: string) =>
     .replace(/\s+/g, ' ')
     .trim()
 
+// About ten lines fit on the lens; a longer screen is cut off at the bottom, where the action is.
+const LENS_LINES = 10
+const NAMED_MOVES = 6
+
+// Names as many as fit in `room` lines; past that, the last line counts the rest.
+function capped(lines: string[], room: number): string[] {
+  return lines.length <= room ? lines : [...lines.slice(0, room - 1), `+${lines.length - room + 1} more`]
+}
+
 export function name(label: string): string {
   return (printable(label) || 'Client').slice(0, 14).trim()
 }
@@ -42,10 +51,14 @@ export function previewLens(
   }
   if (plan.moves.length === 0) return [head, '', 'On time. Nobody moves.', '', 'Scroll to change time'].join('\n')
   // Times lead each line: the lens font is proportional, so names cannot be padded into a column.
-  const lines = plan.moves.slice(0, 4).map(m => `${at(m.from.start)} > ${at(m.to.start)}  ${name(m.label)}`)
-  if (plan.moves.length > 4) lines.push(`+${plan.moves.length - 4} more`)
+  const lines = capped(
+    plan.moves.map(m => `${at(m.from.start)} > ${at(m.to.start)}  ${name(m.label)}`),
+    NAMED_MOVES,
+  )
   const action = ask && chair ? `Tap if ${name(chair.label)} is in the chair` : 'Tap to send   Scroll to adjust'
-  return [head, `Move ${plan.moves.length} - spare ${plan.spared.filter(isClient).length}`, '', ...lines, '', action].join('\n')
+  // The gap above the action goes first when six names need the room.
+  const gap = lines.length > 4 ? [] : ['']
+  return [head, `Move ${plan.moves.length} - spare ${plan.spared.filter(isClient).length}`, '', ...lines, ...gap, action].join('\n')
 }
 
 // The message an affected client receives. The judge site renders this same function.
@@ -66,8 +79,9 @@ export function statusLens(op: Operation | null, earlier: Item[], offsetMin: num
   const open = earlier.flatMap(exception)
   const waiting = earlier.length - open.length
   if (open.length || waiting) {
-    lines.push('', 'Earlier today:', ...open)
-    if (waiting) lines.push(`${waiting} not answered yet`)
+    const full = ['', 'Earlier today:', ...open, ...(waiting ? [`${waiting} not answered yet`] : [])]
+    const counts = [open.length ? `${open.length} need you` : '', waiting ? `${waiting} not answered` : ''].filter(Boolean).join(', ')
+    lines.push(...(lines.length + full.length <= LENS_LINES ? full : ['', `Earlier today: ${counts}`]))
   } else if (op?.origin === 'client' && op.state === 'applied') {
     lines.push('', 'Nothing else needs you')
   }
@@ -77,7 +91,7 @@ export function statusLens(op: Operation | null, earlier: Item[], offsetMin: num
 function current(op: Operation, offsetMin: number): string[] {
   if (op.state === 'aborted') return [`? ${printable(op.note ?? 'Stopped')}`, 'Nothing moved. Nothing sent.', '', 'Tap to plan again']
   if (op.state === 'needs_repair') {
-    const stuck = op.items.filter(i => i.calendar === 'needs_repair').map(i => `${name(i.label)}: check calendar`)
+    const stuck = capped(op.items.filter(i => i.calendar === 'needs_repair').map(i => `${name(i.label)}: check calendar`), 5)
     const restored = op.items.some(i => i.calendar === 'rolled_back')
     return ['! NEEDS YOU', printable(op.note ?? ''), '', ...stuck, ...(restored ? ['Others are back as they were'] : [])]
   }
@@ -95,7 +109,7 @@ function current(op: Operation, offsetMin: number): string[] {
   const waiting = op.items.length - accepted - exceptions.length
   const lines = [`Moved ${op.items.length}. ${accepted} confirmed.`]
   if (waiting > 0) lines.push(`${waiting} not answered yet`)
-  lines.push('', ...(exceptions.length ? exceptions : ['Nothing needs you']))
+  lines.push('', ...(exceptions.length ? capped(exceptions, 5) : ['Nothing needs you']))
   return lines
 }
 
