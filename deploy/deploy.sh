@@ -19,6 +19,7 @@ ssh_ "sudo install -m 644 /opt/mora/deploy/mora.service /etc/systemd/system/mora
   && sudo install -m 644 /opt/mora/deploy/Caddyfile /etc/caddy/Caddyfile \
   && sudo mkdir -p /etc/systemd/system/caddy.service.d \
   && printf '[Service]\nEnvironment=MORA_HOST=$MORA_HOST\n' | sudo tee /etc/systemd/system/caddy.service.d/mora.conf >/dev/null \
+  && sudo sed -i '/^MORA_SITE=/d' /etc/mora.env && echo 'MORA_SITE=https://$MORA_HOST' | sudo tee -a /etc/mora.env >/dev/null \
   && sudo systemctl daemon-reload && sudo systemctl enable --now mora caddy \
   && sudo systemctl restart mora && sudo systemctl reload-or-restart caddy"
 echo "Deployed https://$MORA_HOST"

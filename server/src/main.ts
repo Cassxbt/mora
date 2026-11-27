@@ -7,7 +7,7 @@ import { salon, serve } from './http.ts'
 import { Journal } from './journal.ts'
 import { Mora } from './mora.ts'
 import { Sandboxes } from './sandbox.ts'
-import { TelegramBot } from './telegram.ts'
+import { TelegramBot, telegramApi } from './telegram.ts'
 import { OpenAITranscriber } from './voice.ts'
 
 const journal = new Journal(config.db)
@@ -41,15 +41,19 @@ const voice = (() => {
   }
 })()
 // Judge sandboxes need their own bot; without its token the rest of Mora runs as before.
-const sandboxes = (() => {
+// The bot's username comes from Telegram itself, so a Start link can never name someone else's bot.
+const sandboxes = await (async () => {
   const token = config.demoToken()
   if (!token) {
     console.warn('No .keys/telegram_token_demo: judge sandboxes are off')
     return null
   }
-  const boxes = new Sandboxes({ token, bot: config.demoBot, site: config.site })
+  const me = await telegramApi(token, () => new AbortController().signal)('getMe', {}).catch(() => null)
+  const bot = (me?.result as { username?: string } | undefined)?.username ?? config.demoBot
+  const boxes = new Sandboxes({ token, bot, site: config.site, reservedCode: config.pairCode })
   boxes.start()
   setInterval(() => boxes.sweep(), 60_000)
+  console.log(`Judge sandboxes on, through @${bot}`)
   return boxes
 })()
 // What the public proof page can see: which commit runs, and whether each provider answers right now.
@@ -76,6 +80,7 @@ const checkHealth = async () => ({
   checkedAt: Date.now(),
   calendar: await timed('calendar', () => calendar.list(Date.now(), Date.now() + 60_000)),
   telegram: await timed('telegram', () => bot.alive()),
+  demoBot: sandboxes ? await timed('demo bot', () => sandboxes.alive()) : null,
   voice: voice !== null,
   recovery: lastRecovery,
   clients: journal.lastClientActivity(),
