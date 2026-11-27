@@ -3,10 +3,14 @@
 import type { Item, Operation } from '../../server/src/journal.ts'
 import { bookedText, noticeText, previewLens, statusLens } from '../../server/src/lens.ts'
 import { openSlots, plan, waiting, type Appointment, type Slot } from '../../server/src/planner.ts'
+import { PROFILES } from '../../server/src/profile.ts'
 
 const DAY = Date.UTC(2026, 10, 27)
 const at = (hhmm: string) => DAY + (Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3))) * 60_000
 const booking = (label: string, from: string, to: string, movable = true): Appointment => ({ id: label, label, start: at(from), end: at(to), movable })
+
+// The home page leads with an interview day; the studio and calls profiles share every rule.
+const PROFILE = PROFILES.interview
 
 const SALON = {
   stylist: 'Sam',
@@ -39,8 +43,8 @@ export function scene(lateMin: number): Scene {
   const moves = result.kind === 'shift' ? result.moves : []
   const moved = new Map(moves.map(m => [m.id, m.to]))
   return {
-    lens: previewLens(result, chair, false, () => true, 0, SALON.closing),
-    messages: moves.map(m => ({ name: m.label, text: noticeText(SALON.stylist, m.from.start, m.to, 0) })),
+    lens: previewLens(result, chair, false, () => true, 0, SALON.closing, PROFILE),
+    messages: moves.map(m => ({ name: m.label, text: noticeText(SALON.stylist, m.from.start, m.to, 0, PROFILE) })),
     spared: result.kind === 'shift' ? result.spared : [],
     refused: result.kind === 'refused' ? `${result.blockedBy.label} would end after ${SALON.closing}. Nothing is written or sent.` : null,
     day: SALON.day.map(a => {
@@ -81,7 +85,7 @@ export function choices(lateMin: number, name: string, answers: Answers): Slot[]
     .slice(0, 3)
 }
 
-export const bookedFor = (slot: Slot) => bookedText(SALON.stylist, when(slot.start), slot.end, 0)
+export const bookedFor = (slot: Slot) => bookedText(SALON.stylist, when(slot.start), slot.end, 0, PROFILE)
 
 // What the stylist's lens says after the clients' answers so far: the latest pick, plus anyone
 // who has not answered. Before any pick, the status of the change itself.

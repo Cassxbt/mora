@@ -8,7 +8,7 @@ export function dayHtml(s: Scene): string {
   return s.day
     .map(slot => {
       const state = slot.inChair ? 'chair' : slot.moved ? 'moved' : 'kept'
-      const label = slot.inChair ? 'in chair' : slot.moved ? 'moved' : 'untouched'
+      const label = slot.inChair ? 'with Sam' : slot.moved ? 'moved' : 'untouched'
       return `<li class="${state}"><span class="t">${slot.from}–${slot.to}</span><span class="n">${slot.name}</span><span class="s">${label}</span></li>`
     })
     .join('')
