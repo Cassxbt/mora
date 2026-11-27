@@ -88,7 +88,10 @@ export async function boot({ route = server(), storage = { 'mora.deviceKey': 'ke
   globalThis.history = { replaceState() {} }
   const element = () => ({ textContent: '', hidden: true, value: '', addEventListener() {} })
   const page = { '#state': element(), '#pair': element(), '#code': element() }
-  globalThis.document = { querySelector: selector => page[selector] }
+  const listeners = {}
+  const listen = (type, fn) => (listeners[type] = fn)
+  globalThis.document = { querySelector: selector => page[selector], visibilityState: 'visible', addEventListener: listen }
+  globalThis.window = { addEventListener: listen }
 
   globalThis.fetch = (url, init = {}) =>
     new Promise((resolve, reject) => {
@@ -125,6 +128,10 @@ export async function boot({ route = server(), storage = { 'mora.deviceKey': 'ke
     mic,
     page,
     shown: () => lens.at(-1),
+    // The phone app hiding and showing the page (screen locked, app backgrounded), or the network returning.
+    hidden: () => ((document.visibilityState = 'hidden'), listeners.visibilitychange()),
+    visible: async () => ((document.visibilityState = 'visible'), listeners.visibilitychange(), await advance(0)),
+    online: async () => (listeners.online(), await advance(0)),
     commits: () => requests.filter(r => r.path === '/commit'),
     send: async event => {
       handler(event)

@@ -18,6 +18,7 @@ const UNDO_MS = 3000
 // A tap on a lens the wearer has not had time to read is not a decision.
 const MIN_READ_MS = 700
 const STATUS_POLL_MS = 3000
+const HINT_MS = 1500
 const TIMEOUT_MS = { read: 8000, commit: 20000, hear: 15000 }
 const LISTEN_MAX_MS = 8000
 const MENU_LISTEN_MS = 4000
@@ -74,6 +75,9 @@ type Screen = 'loading' | 'preview' | 'countdown' | 'sending' | 'listening' | 'h
 let screen: Screen = 'loading'
 let shownAt = 0
 let lastLens = ''
+// What the current screen says, so a hint can give it back.
+let base = ''
+let hintTimer: ReturnType<typeof setTimeout> | undefined
 let preview: Preview | null = null
 // The wearer said who is in the chair (a tap on the question, or "Someone else in chair").
 let chairSure = false
@@ -85,13 +89,33 @@ let countdown: ReturnType<typeof setTimeout> | undefined
 let poll: ReturnType<typeof setInterval> | undefined
 let listening: { chunks: Uint8Array[]; timer: ReturnType<typeof setTimeout> } | null = null
 
-function show(next: Screen, content: string): void {
-  screen = next
-  if (content === lastLens) return
+function render(content: string): void {
   lastLens = content
-  shownAt = Date.now()
   void bridge.textContainerUpgrade(new TextContainerUpgrade({ containerID: 1, containerName: 'lens', content }))
 }
+
+function show(next: Screen, content: string): void {
+  screen = next
+  base = content
+  clearTimeout(hintTimer)
+  if (content === lastLens) return
+  shownAt = Date.now()
+  render(content)
+}
+
+// Every gesture gets a visible answer, even one that changes nothing (an Even Hub store rule).
+// A hint is not new content to read, so it never delays the next tap, and it is never shown over
+// the countdown, where a tap must always be able to stop the send.
+function hint(note: string): void {
+  if (screen === 'countdown') return
+  clearTimeout(hintTimer)
+  render(note)
+  hintTimer = setTimeout(() => {
+    if (lastLens === note) render(base)
+  }, HINT_MS)
+}
+
+const BUSY = 'One moment...'
 
 async function api<T>(path: string, timeoutMs: number, body?: unknown): Promise<T> {
   const binary = body instanceof Uint8Array
@@ -151,7 +175,12 @@ async function showPreview(options: { freeAt?: number; late?: number; chair?: st
 
 // Swipes accumulate locally; only the settled target is planned against the calendar.
 function nudge(direction: 1 | -1): void {
+  if (screen === 'status') return hint('Tap to plan a new delay')
+  if (screen === 'error') return hint('Tap to try again')
+  if (screen === 'sending' || screen === 'hearing' || screen === 'loading') return hint(BUSY)
   if (screen !== 'preview' || target === null) return
+  // The lens shows minutes: a swipe that could only move the plan by seconds would look like nothing.
+  if (direction === -1 && target - Date.now() < 60_000) return hint("Can't plan earlier than now")
   target = Math.max(Date.now(), target + direction * STEP_MS)
   clearTimeout(scrollTimer)
   scrollTimer = setTimeout(() => {
@@ -161,8 +190,10 @@ function nudge(direction: 1 | -1): void {
 }
 
 function arm(): void {
+  if (listening) return
   // Only the plan on the lens can be sent: not while a swipe or a newer preview is pending.
-  if (!preview?.canSend || scrollTimer || loading > 0 || listening) return
+  if (scrollTimer || loading > 0) return hint('Updating the plan...')
+  if (!preview?.canSend) return hint('Nothing to send.\nScroll to change the time.')
   const plan = preview
   show('countdown', `Sending to ${plan.moving} in 3s\n\nTap to stop`)
   countdown = setTimeout(() => void send(plan), UNDO_MS)
@@ -294,7 +325,7 @@ async function hear(): Promise<void> {
 }
 
 function switchChair(): void {
-  if (screen !== 'preview' || !preview) return
+  if (screen !== 'preview' || !preview) return hint('Plan a delay first')
   if (preview.chairOptions.length < 2) return show('preview', `Only one client could be in the chair.\n\n${preview.lens}`)
   const next = preview.chairOptions[(preview.chairOptions.indexOf(preview.chair ?? '') + 1) % preview.chairOptions.length]
   chairSure = true
@@ -343,6 +374,7 @@ bridge.onEvenHubEvent(event => {
   if (exiting) return stopPolling()
   if (menuOpened || type === OsEventTypeList.FOREGROUND_EXIT_EVENT) return
   if (type === OsEventTypeList.LONG_PRESS_EVENT) {
+    if (screen === 'sending' || screen === 'hearing') return hint(BUSY)
     // A deliberate hold means the wearer wants to change the time: a pending send stops first.
     if (countdown) disarm()
     return void listen()
@@ -360,7 +392,22 @@ bridge.onEvenHubEvent(event => {
   }
   if (screen === 'preview') return arm()
   if (screen === 'status' || screen === 'error') return void showPreview({ chair: null })
+  hint(BUSY)
 })
+
+// The phone app may suspend this page (screen locked, app in the background) or lose the network.
+// Coming back re-reads the day rather than leaving an old plan on the lens.
+function resume(): void {
+  if (countdown || listening || screen === 'sending' || screen === 'hearing') return
+  if (screen === 'status') return void showStatus()
+  if (screen === 'preview') return void showPreview({ freeAt: target ?? undefined })
+  if (screen === 'error' && !pairForm.hidden) return
+  void start()
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') resume()
+})
+window.addEventListener('online', resume)
 
 function requestPairing(): void {
   phoneState.textContent = 'Enter the 6-digit pairing code shown by your Mora server.'
