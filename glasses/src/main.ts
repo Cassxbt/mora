@@ -179,8 +179,9 @@ function nudge(direction: 1 | -1): void {
   if (screen === 'error') return hint('Tap to try again')
   if (screen === 'sending' || screen === 'hearing' || screen === 'loading') return hint(BUSY)
   if (screen !== 'preview' || target === null) return
-  // The lens shows minutes: a swipe that could only move the plan by seconds would look like nothing.
-  if (direction === -1 && target - Date.now() < 60_000) return hint("Can't plan earlier than now")
+  // The server plans no earlier than the next five-minute mark, so a swipe below it would come
+  // back as the same plan and look like nothing happened.
+  if (direction === -1 && target <= Math.ceil(Date.now() / STEP_MS) * STEP_MS) return hint("Can't plan earlier than now")
   target = Math.max(Date.now(), target + direction * STEP_MS)
   clearTimeout(scrollTimer)
   scrollTimer = setTimeout(() => {
@@ -382,10 +383,12 @@ bridge.onEvenHubEvent(event => {
   if (type === OsEventTypeList.LONG_PRESS_RELEASE_EVENT) return void (listening ? hear() : undefined)
   if (type === OsEventTypeList.SCROLL_BOTTOM_EVENT) return nudge(1)
   if (type === OsEventTypeList.SCROLL_TOP_EVENT) return nudge(-1)
-  if (!isTap(event) || Date.now() - shownAt < MIN_READ_MS) return
+  if (!isTap(event)) return
+  // Stopping a send is always allowed, however soon after arming: cancelling is the safe direction.
+  if (screen === 'countdown') return disarm()
+  if (Date.now() - shownAt < MIN_READ_MS) return
 
   if (listening) return void hear()
-  if (screen === 'countdown') return disarm()
   if (screen === 'preview' && preview?.confirmChair && !loading) {
     chairSure = true
     return void showPreview({ freeAt: target ?? undefined })

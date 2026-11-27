@@ -229,15 +229,32 @@ test('a swipe that cannot change anything still answers: at the earliest time, a
   status.shutdown()
 })
 
-test('feedback never gets in the way of stopping a send', async () => {
+test('a send can always be stopped: at once, or after a swipe during the countdown', async () => {
+  const quick = await boot()
+  await quick.advance(800)
+  await quick.send(events.tap())
+  await quick.advance(300)
+  await quick.send(events.tap())
+  await quick.advance(10_000)
+  assert.equal(quick.commits().length, 0, 'a stop 300 ms after arming still stops')
+  quick.shutdown()
+
   const glasses = await boot()
   await glasses.advance(800)
   await glasses.send(events.tap())
-  await glasses.advance(1000)
   await glasses.send(events.swipeDown())
   await glasses.send(events.tap())
   await glasses.advance(10_000)
   assert.equal(glasses.commits().length, 0)
+  glasses.shutdown()
+})
+
+test('a swipe toward earlier says so when the plan is already at the earliest five-minute mark', async () => {
+  const mark = () => Math.ceil(Date.now() / 300_000) * 300_000
+  const glasses = await boot({ route: server({ '/preview': () => ({ json: PREVIEW({ freeAt: mark() }) }) }) })
+  await glasses.advance(800)
+  await glasses.send(events.swipeUp())
+  assert.match(glasses.shown(), /earlier than now/)
   glasses.shutdown()
 })
 
