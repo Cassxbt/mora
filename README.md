@@ -1,50 +1,29 @@
-# Mora
+<div align="center">
+
+<img src="assets/cover.png" alt="Mora: running late, handled from the lens" width="100%" />
+
+&nbsp;
 
 [![CI](https://github.com/Cassxbt/mora/actions/workflows/ci.yml/badge.svg)](https://github.com/Cassxbt/mora/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Tests](https://img.shields.io/badge/tests-104%20passing-10b981)
-![Eval](https://img.shields.io/badge/labelled%20days-32%2F32-10b981)
+![Tests](https://img.shields.io/badge/tests-126%20passing-10b981)
 ![Even G2](https://img.shields.io/badge/Even%20G2-Even%20Hub%20SDK%200.0.16-111111)
-![Google Calendar](https://img.shields.io/badge/Google%20Calendar-API-4285F4)
-![Telegram](https://img.shields.io/badge/Telegram-Bot%20API-26A5E4)
+![Sponsors](https://img.shields.io/badge/Google%20Calendar%20·%20Telegram-live-26A5E4)
 [![Live](https://img.shields.io/badge/live-35--176--108--9.sslip.io-0c0e0d)](https://35-176-108-9.sslip.io)
 
-**One tap on Even G2 when you're running late.** Only the clients your delay actually reaches move in Google Calendar, each one answers on Telegram, and the lens shows you only who still needs you.
+### Mora works out who your delay actually reaches, moves only them, and lets each one decide.
 
-> Running late shouldn't cost you your day.
+You are forty minutes into an interview that is going well, and it will run over. Three candidates are waiting. **Mora on Even G2** turns one spoken phrase into a plan: it moves only the bookings the delay reaches in **Google Calendar**, asks each person on **Telegram**, and leaves one thing on your lens: who still needs you.
 
-[Try it](#try-it) · [The problem](#the-problem) · [What Mora does](#what-mora-does) · [Five gates](#five-gates-between-a-tap-and-a-clients-phone) · [Claims you can check](#claims-you-can-check) · [Remove a sponsor](#remove-a-sponsor-and-mora-stops) · [Architecture](#architecture) · [Run it](#run-it-yourself) · [Limits](#what-is-real-and-what-is-not-yet)
+**[ Try it on your phone ↗ ](https://35-176-108-9.sslip.io/try)** · **[ Proof ↗ ](https://35-176-108-9.sslip.io/proof)** · **[ Verify in 90 seconds ](#verify-it-yourself-in-90-seconds)** · **[ Run it locally ](#run-it-locally)**
 
-## Try it
+</div>
 
-| | |
-|---|---|
-| **Site** with a live demo that runs Mora's real planner in your browser | [35-176-108-9.sslip.io](https://35-176-108-9.sslip.io) |
-| **Proof page**: live checks against the running server, and the evaluation recomputed in your browser | [35-176-108-9.sslip.io/proof](https://35-176-108-9.sslip.io/proof) |
-| **Be a client**: book yourself into the demo salon on Telegram | [@MoraSalonBot](https://t.me/MoraSalonBot?start=book) |
-| **Be the stylist**: the glasses app in the official Even Hub simulator, against the hosted server (pairing code `554773`, for the demo salon only) | `npm i @evenrealities/evenhub-simulator@0.9.5 && node node_modules/@evenrealities/evenhub-simulator/bin/index.js "https://35-176-108-9.sslip.io/lens/?pair=554773"` |
-| **Demo salon** | Stylist Sam, open around the clock so judges in any time zone can try it (a real salon keeps its own hours; the closing-time refusal is shown below) |
-| **Tracks** | 04 AI Assistants & Work (Google Calendar) · 01 Messaging & News (Telegram) · Best Telegram integration |
+## ▶ Demo
 
-**Team:** cassxbt ([@Cassxbt](https://github.com/Cassxbt)).
+Sam's interview runs over with three candidates waiting. Sam says *"twenty five minutes"*. The lens shows that only Ben and Chloe are reached; Dan, after a gap, is spared and never messaged. One tap, three seconds to stop it, then each phone gets its new time. Chloe asks for another time and picks one herself. The lens ends with one line: who still needs Sam.
 
-> **Maturity, stated up front.**
-> - Google Calendar and Telegram are real: a live calendar and a live bot, running on a hosted server with HTTPS.
-> - The glasses app runs in the official Even Hub simulator 0.9.5. It has **not yet run on physical G2 hardware**.
-> - It has been rehearsed with friends playing clients, **not yet with a working stylist's real day**.
-
-## The problem
-
-A stylist is braiding. The client in the chair will run twenty minutes over, and every booking after her is now wrong.
-
-Fixing it today means putting the comb down, picking up a phone and rebooking people one message at a time. Two things make that worse than it sounds, and they compound:
-
-- **The delay doesn't reach everyone.** A gap in the afternoon absorbs it. Messaging all of today's clients worries people whose time never changes.
-- **The stylist can't look at a phone.** Their hands are in someone's hair.
-
-## What Mora does
-
-The stylist holds the temple and says *"twenty minutes"*, or swipes, or picks "Running 20 late" from the menu. Then:
+Video: link added at submission. Until then, every frame below is a capture from a live run.
 
 <table>
 <tr>
@@ -53,66 +32,107 @@ The stylist holds the temple and says *"twenty minutes"*, or swipes, or picks "R
 <td><img src="docs/evidence/lens-4-client-picked.png" width="290" alt="Lens: Chloe picked 18:15 instead. Nothing else needs you."></td>
 </tr>
 <tr>
-<td><b>1. Preview.</b> Only Ben and Chloe are reached. Dan, after a gap, is spared and never messaged.</td>
-<td><b>2. One tap, then 3 seconds to stop.</b> Nothing is sent until the countdown ends.</td>
-<td><b>3. Only exceptions stay on the lens.</b> Chloe asked for another time and picked a new one on Telegram.</td>
+<td><b>Preview.</b> Only the people the delay reaches. Dan is spared.</td>
+<td><b>One tap, 3 seconds to stop.</b> Nothing is written until it ends.</td>
+<td><b>Only exceptions stay.</b> Chloe picked a new time on Telegram.</td>
 </tr>
 </table>
 
-Each affected client gets their new time with **That works** / **Need another time**. "Need another time" offers three real free times from the stylist's calendar. The client taps one and the booking moves, through the same guarded write as the stylist's change.
+<sub>Captured in the official Even Hub simulator 0.9.5 against a real Google Calendar and real Telegram accounts, 25 Nov 2026, in the salon profile ("in chair"). The interview and calls profiles change only these words.</sub>
 
-<img src="docs/evidence/telegram-client.png" width="360" alt="Telegram: Sam is running about 20 min late. Your 15:40 appointment is now 16:00 to 16:30. Confirmed. Booked. Your appointment with Sam is now Today 18:15 to 18:45.">
+## Contents
 
-<sub>One test phone was linked to two bookings in this run: Ben's notice, confirmed, and Chloe's new time after she picked one.</sub>
+[The problem I set out to solve](#the-problem-i-set-out-to-solve) · [One engine, three days](#one-engine-three-days) · [What I built](#what-i-built) · [Verify it yourself in 90 seconds](#verify-it-yourself-in-90-seconds) · [Five gates](#five-gates-between-a-tap-and-a-phone) · [Success and refusal](#success-and-refusal-from-live-runs) · [How Mora uses Even G2, Google Calendar and Telegram](#how-mora-uses-even-g2-google-calendar-and-telegram) · [Architecture](#architecture) · [Engineering decisions](#engineering-decisions-and-the-hard-problems) · [What is real](#whats-real-vs-simplified--the-honesty-table) · [Run it locally](#run-it-locally)
 
-## Five gates between a tap and a client's phone
+## The problem I set out to solve
 
-A client hears about a new time only if the change passes every gate. Each is enforced in code and tested.
+Running late turns into a string of messages, and it arrives at the moment you can least send them. Two things make it worse than it sounds, and they compound:
+
+- **The delay doesn't reach everyone.** A gap later in the day absorbs it. Messaging the whole afternoon worries people whose time never changes, and pushing everyone back can push someone past closing or into a meeting that cannot move.
+- **You can't look at your phone.** In an interview it is rude. With your hands in a client's hair it is impossible. On a call you are the one talking.
+
+Most calendar apps on glasses answer one question: *what's next?* Mora answers the harder one: **who does my delay actually reach, and has each of them agreed to the new time?**
+
+## One engine, three days
+
+The planner, the gates and the messages are the same in every profile. `MORA_PROFILE` changes only the words.
+
+| Profile | Who | The moment | On the lens | On their phone |
+|---|---|---|---|---|
+| `interview` | Recruiters, hiring managers | An interview runs long; candidates are in the lobby | `With Anna?` | "Your 11:00 interview is now 11:25–11:55." |
+| `studio` | Stylists, barbers, trainers | Hands busy with the client in the chair | `Anna in chair?` | "Your 15:40 appointment is now 16:00–16:30." |
+| `calls` | Founders, investors, consultants | A call overruns into three more | `On a call with Anna?` | "Your 14:00 call is now 14:25–14:55." |
+
+The evidence so far is salon-shaped: the 32 labelled days and the live runs use the studio profile. Same planner, different calendars.
+
+## What I built
+
+1. **Hear.** Hold the temple and say *"twenty five minutes"*, or swipe, or pick a preset. A strict grammar, not a model, turns words into a time.
+2. **Reach.** The planner finds exactly who the delay reaches, stops at gaps, and refuses plans that run past closing or into a fixed block.
+3. **Read.** The lens names who moves. A tap arms a 3-second countdown. When more than one person could be the one you are with, the first tap only confirms who.
+4. **Write.** Each booking is journaled, then moved with Google's `If-Match` and `sendUpdates=none`. A conflict rolls back what already moved.
+5. **Confirm.** Every write is read back and checked clear of anything booked meanwhile, before anyone hears a word.
+6. **Ask.** Each person gets their new time on Telegram: **That works** or **Need another time**, which offers three real free times they can take themselves.
+7. **Exceptions.** The lens keeps only what still needs you: who declined, who has not answered, who has no Telegram.
+
+## Verify it yourself in 90 seconds
+
+**1. Run the loop on your own phone.** Open [/try](https://35-176-108-9.sslip.io/try), pick a day, press Start in Telegram, make Sam late. The message lands on your phone, you answer it, and Sam's lens updates on the page. Each visitor gets a private demo day running the production planner, executor, journal and bot; only the calendar is in memory ([what is real](#whats-real-vs-simplified--the-honesty-table)).
+
+**2. Ask the live server.**
+
+```bash
+curl https://35-176-108-9.sslip.io/health
+# {"revision":"…","calendar":{"ok":true,"ms":198},"telegram":{"ok":true,"ms":42},"voice":true,
+#  "recovery":{"at":…,"ok":true},"clients":{…},"sandboxes":…}
+```
+
+The [proof page](https://35-176-108-9.sslip.io/proof) shows the same checks, turns a row red when it fails, and recomputes the evaluation in your browser.
+
+**3. Run every claim.**
+
+```bash
+npm ci && npm ci --prefix glasses
+npm run typecheck && npm test && npm run eval   # 107 server + 19 glasses tests · 32/32 labelled days
+```
+
+## Five gates between a tap and a phone
+
+A person hears about a new time only if the change passes every gate. Each is enforced in code and tested.
 
 | Gate | Where | What it refuses |
 |---|---|---|
-| 1. Reach | `server/src/planner.ts` | Moving anyone the delay doesn't reach. Changing a service's length. Any plan that runs past closing time or into a fixed block (lunch, a school run, a booking Mora didn't make). |
-| 2. Read | `glasses/src/main.ts` | Sending anything the wearer hasn't seen. A tap arms a 3-second countdown that a second tap, the menu or leaving cancels. Motion data, exit codes and unknown events never send. When more than one client could still be in the chair, the first tap only confirms who. |
-| 3. Bind | `server/src/mora.ts` | A stale tap. The tap carries the id of the plan on the lens; if the calendar changed since, nothing is written and the fresh preview comes back. |
-| 4. Write | `server/src/executor.ts`, `journal.ts` | Writing blind. Each booking is journaled before the write, then written with Google's `If-Match` and `sendUpdates=none`. A conflict rolls back what already moved. A failed undo is reported as *needs you*, never as undone. A lost response is settled by reading the calendar. |
-| 5. Confirm | `server/src/executor.ts` | Telling anyone too early. Every booking is read back, and its new time checked clear of anything booked meanwhile (a walk-in), before any client is told. On a clash the change is undone and nobody hears a word. |
+| 1. Reach | [`planner.ts`](server/src/planner.ts) | Moving anyone the delay doesn't reach. Changing a booking's length. Any plan past closing or into a fixed block. |
+| 2. Read | [`glasses/src/main.ts`](glasses/src/main.ts) | Sending what the wearer hasn't seen. Motion data, exit codes and unknown events never send. Every gesture gets visible feedback, and none can block the tap that stops a send. |
+| 3. Bind | [`mora.ts`](server/src/mora.ts) | A stale tap. The tap carries the id of the plan on the lens; if the calendar changed since, nothing is written and the fresh preview comes back. The server, not only the glasses, refuses an unconfirmed "who are you with". |
+| 4. Write | [`executor.ts`](server/src/executor.ts), [`journal.ts`](server/src/journal.ts) | Writing blind. Journal first, conditional write second. A failed undo is reported as *needs you*, never as undone. A lost response is settled by reading the calendar. |
+| 5. Confirm | [`executor.ts`](server/src/executor.ts) | Telling anyone too early. Read back, then check the new times against anything booked meanwhile. On a clash the change is undone and nobody hears a word. |
 
-## Claims you can check
-
-| Claim | Check it |
-|---|---|
-| The server is live, and Google Calendar and Telegram answer it right now | [/proof](https://35-176-108-9.sslip.io/proof): each row turns red when its check fails |
-| On 32 hand-labelled salon days, Mora's plan matches the label every time | `npm run eval`, or [/proof](https://35-176-108-9.sslip.io/proof#evaluation), which runs the same planner and scoring in your browser |
-| Against "push everyone back" (what a stylist does by hand today): 0 clients messaged needlessly (vs 16), 0 pushed past closing (vs 3), 0 moved onto a fixed block (vs 2). The labels were written by the team, so this shows the planner does what we intended; the live runs are the outside check | `npm run eval` → [`eval/RESULTS.md`](eval/RESULTS.md) |
-| A crash mid-change is put back and nobody is told | `npm run drill:interrupt`, then restart the server · [lens](docs/evidence/lens-6-interrupted.png) |
-| A walk-in booked while Mora is writing stops the change before anyone is told | `server/test/executor.test.ts`: "a walk-in booked during the writes…" |
-| A long overrun keeps the client who waited through their own slot | `server/test/planner.test.ts`, `server/test/mora.test.ts`, and two labelled days in `eval/days.ts` |
-| A self-booking survives a crash between Google and the local link | `server/test/desk.test.ts` |
-| Silence never reaches the transcription service | `server/test/voice.test.ts` |
-| Everything above | `npm run typecheck && npm test && npm run eval` |
-
-### Success and refusal, captured from live runs
+## Success and refusal, from live runs
 
 25 Nov 2026: the Even Hub simulator, a real Google Calendar and real Telegram accounts.
 
 | Run | What happened | Lens |
 |---|---|---|
-| Delay reaches two of three clients | Ben 15:40→16:00 and Chloe 16:10→16:30 moved in Google Calendar. Dan, after a gap, was untouched and got no message. Ben tapped "That works" | [preview](docs/evidence/lens-1-preview.png) · [moved](docs/evidence/lens-3-moved.png) |
-| A client declines and picks a new time | Chloe tapped "Need another time", was offered Today 17:00 / Today 18:15 / Tomorrow 09:00 from the calendar's free time, and picked 18:15. Her message now reads "Booked. Your appointment with Sam is now Today 18:15–18:45." | [lens](docs/evidence/lens-4-client-picked.png) |
-| **Refused: past closing** | Free at 18:40 would push Ben past 19:00. Nothing is written or sent | [lens](docs/evidence/lens-5-refused-closing.png) |
-| **Refused: crash mid-change** | The process was killed after the first of three writes. On restart Mora read the calendar, put Ben back, told nobody, and reopened the lens to say so | [lens](docs/evidence/lens-6-interrupted.png) |
-| Hosted end to end, 25 Nov | On the hosted server with `@MoraSalonBot`: a client booked themselves (Start → three free times → booked), and a second booking through `/book` and the QR link was refused. The stylist's lens asked "Anna in chair?" before anything could be sent; confirmed, 20 minutes late reached Ben, the self-booked client and Chloe, and spared Dan. Ben confirmed; the self-booked client picked a new time (and Chloe's offers then included the slot they gave up); Chloe found no time and the lens said "Chloe: no time works, follow up". `/stop` silenced the chat and Start turned it back on. A delay past closing was refused | [chair question](docs/evidence/lens-0-chair-question.png) |
-| Voice | Holding the temple and saying "twenty five minutes" became *free at 18:50 (Anna's 18:25 end + 25) · move 2 · spare 1*. Captured late in the evening with closing set to 22:00 (`MORA_CLOSING`); at the default 19:00 the same plan is refused. Speech only sets the preview; a tap still sends | [listening](docs/evidence/lens-7-listening.png) · [heard](docs/evidence/lens-8-heard.png) |
+| Delay reaches two of three | Ben 15:40→16:00 and Chloe 16:10→16:30 moved in Google Calendar. Dan, after a gap, was untouched and got no message | [preview](docs/evidence/lens-1-preview.png) · [moved](docs/evidence/lens-3-moved.png) |
+| A client declines and picks | Chloe tapped "Need another time", was offered 17:00 / 18:15 / tomorrow 09:00 from the calendar's free time, and picked 18:15 | [lens](docs/evidence/lens-4-client-picked.png) |
+| **Refused: who is in the chair?** | Two clients could have been in the chair. The lens asked "Anna in chair?" and nothing could be sent until the wearer confirmed | [lens](docs/evidence/lens-0-chair-question.png) |
+| **Refused: past closing** | Free at 18:40 would push Ben past 19:00. Nothing written, nothing sent | [lens](docs/evidence/lens-5-refused-closing.png) |
+| **Refused: crash mid-change** | The process was killed after the first of three writes. On restart Mora read the calendar, put Ben back, told nobody, and said so on the lens | [lens](docs/evidence/lens-6-interrupted.png) |
+| Hosted end to end | On the hosted server: a client booked themselves on Telegram; a second booking was refused; a delay reached three clients and spared one; one confirmed, one picked a new time (the freed slot was then offered to the next), one found no time and the lens said "follow up"; `/stop` and Start; a delay past closing refused | [chair question](docs/evidence/lens-0-chair-question.png) |
+| Voice | "twenty five minutes" became *free at 18:50 · move 2 · spare 1*. Speech only sets the preview; a tap still sends | [listening](docs/evidence/lens-7-listening.png) · [heard](docs/evidence/lens-8-heard.png) |
 
-## Remove a sponsor and Mora stops
+Against "push everyone back", what people do by hand today, on 32 hand-labelled days: **0 people messaged needlessly (vs 16), 0 pushed past closing (vs 3), 0 moved onto a fixed block (vs 2)**. The team wrote the labels, so this shows the planner does what we intended; the live runs are the outside check. [`eval/RESULTS.md`](eval/RESULTS.md)
+
+## How Mora uses Even G2, Google Calendar and Telegram
 
 | Remove | What breaks |
 |---|---|
-| **Even G2 + Even Hub SDK** | The hands-free moment. Mora's job is the one action a stylist can take mid-braid: glance, say or swipe, tap. It uses the lens, temple input, hold-to-talk on the G2 microphones, and the contextual menu ("Say how late", "Running 20 late", "Someone else in chair"). |
-| **Google Calendar API** | The source of truth. Mora keeps no schedule of its own. It reads the calendar, writes conditionally and silently, and verifies every write. |
-| **Telegram Bot API** | The client side: notices, bound one-tap replies, clients picking new times themselves, self-booking from a QR code, `/stop`. A decline becomes a new booking without the stylist touching a phone. |
+| **Even G2 + Even Hub SDK** | The hands-free moment, which is the product. Text containers on the 576×288 lens, temple tap, swipe and long-press, hold-to-talk on the G2 microphones (`audioControl`), the contextual menu ("Say how late", "Running 20 late", "With someone else"), and `shutDownPageContainer(1)` on double-tap. Shipped as an Even Hub package built by `npm run pack` ([`glasses/pack.mjs`](glasses/pack.mjs)). |
+| **Google Calendar API** | The source of truth. Mora keeps no schedule of its own: `events.list` to read, `events.patch` with `If-Match` and `sendUpdates=none` to move, read-back to verify, private `extendedProperties` to recognise its own bookings. |
+| **Telegram Bot API** | The other people's side: `sendMessage` with inline buttons bound to one booking and one change, `editMessageText` when they pick a time, deep-link Start for consent, self-booking, `/stop`. A decline becomes a new booking without the wearer touching a phone. |
 
-Voice is optional. When it is on, OpenAI `whisper-1` transcribes what the glasses' microphones hear while the stylist holds the temple, or for 4 seconds after "Say how late". Silence is never sent. A strict grammar, not a model, turns the words into a time, so speech can only ever set the preview. No AI reads or writes clients' messages.
+Voice is optional. With a key, OpenAI `whisper-1` transcribes only while the temple is held, or for 4 seconds after "Say how late". Silence is never sent. No AI reads or writes anyone's messages, and no model ever decides who moves.
 
 ## Architecture
 
@@ -122,85 +142,91 @@ flowchart LR
     lens["Lens: one card"]
     input["Temple touch<br/>hold-to-talk"]
   end
-  subgraph Server["Mora server (Node 22, zero runtime deps)"]
+  subgraph Server["Mora server · Node 22, zero runtime deps"]
     planner["Planner<br/>who the delay reaches"]
     exec["Executor<br/>serial · journaled · reconciling"]
     journal[("SQLite journal")]
     desk["Front desk<br/>offers · picks · self-booking"]
-    voice["Voice grammar"]
   end
   cal[("Google Calendar")]
   tg["Telegram Bot API"]
-  stt["OpenAI Whisper"]
-  client["Client's phone"]
+  phone["Their phone"]
 
-  input -- "speech / swipe / tap" --> Server
-  voice -. "audio once, not kept by Mora" .-> stt
+  input -- "speech / swipe / tap" --> planner
   planner --> exec
   exec -- "If-Match · sendUpdates=none · read-back" --> cal
   exec --> journal
-  exec -- "notice after every write is verified" --> tg
-  tg <--> client
-  client -- "That works / Need another time / pick a slot / book" --> desk
+  exec -- "notice only after every write is verified" --> tg
+  tg <--> phone
+  phone -- "That works / Need another time / pick" --> desk
   desk --> exec
   Server -- "preview · exceptions only" --> lens
 ```
 
-**Hosting.** One AWS Lightsail instance in London with a static IP, Caddy for automatic HTTPS, and systemd restarting the server on any exit. Daily snapshots back up the journal. The site, the glasses app (`/lens/`) and the API share one HTTPS origin. Everything is in [`deploy/`](deploy).
+**Hosting.** One AWS Lightsail instance in London with a static IP, Caddy for automatic HTTPS, systemd restarting on any exit, daily snapshots. The site, the glasses app (`/lens/`) and the API share one HTTPS origin ([`deploy/`](deploy)). Judge sandboxes run in the same process, isolated per visitor, through a separate demo bot.
 
-## What is real, and what is not yet
+## Engineering decisions and the hard problems
 
-| | Status |
+**No model decides who moves.** The planner is deterministic and pure, and the voice grammar can only set the time on a preview. A wrong transcription costs a swipe, never a wrong message.
+
+**Notify only after the calendar says yes.** Google's own update emails would go out per write, before the whole plan is verified, and a rolled-back plan would send a second email. So every write is silent, and Mora tells people itself, once, after the read-back.
+
+**When it is unclear who you are with, ask.** An independent review built a schedule where the confident default would have told the person in front of you that their slot starts later. Now, whenever more than one person could be "with you", the first tap only confirms who, and the server refuses a send without it.
+
+**A refused delete is not a delete.** Cleaning up a self-booking that lost a race once treated Google's 403 as success, which would have left a booking nobody owned. Removal now counts only on 2xx, 404 or 410, and the person is re-offered times only once the cleanup is verified.
+
+**The judge sandbox runs production code.** Each visitor of `/try` gets the real planner, executor, journal and bot over an in-memory calendar that keeps Google's conditional-write rules. A Start link belongs to the first account that presses it, the bot messages only chats that pressed Start, and Sam's day always reads mid-morning so it works in any time zone.
+
+## What's real vs simplified — the honesty table
+
+| Capability | Status |
 |---|---|
-| Google Calendar reads and conditional writes | **Real**, live account |
-| Telegram notices, replies and slot picking | **Real**, live bot, with a friend playing a client on their own iPhone |
-| Self-booking (`/book`, QR) and `/stop` | **Real**, exercised live on the hosted server on 25 Nov (see the run below) |
-| Voice transcription | **Real**, OpenAI `whisper-1` |
-| Glasses app | **Real** Even Hub app, verified in the official simulator 0.9.5. **Not yet run on physical G2 hardware** |
-| Hosting | **Real**: HTTPS on AWS Lightsail, live checks on [/proof](https://35-176-108-9.sslip.io/proof) |
-| Users | Rehearsed with friends playing clients. Not yet with a working stylist's real day |
-| Scope | One salon, one calendar, one fixed time zone offset |
+| Google Calendar reads and conditional writes | **Real.** Live account on the hosted server |
+| Telegram notices, replies, picking a new time, self-booking, `/stop` | **Real.** Live bot, exercised end to end on the hosted server on 25 Nov |
+| Judge sandbox at `/try` | **Real** Telegram and production planner, executor and journal. **Simplified:** the calendar is in memory, and Ben, Chloe and Dan are simulated clients who confirm on their own |
+| Voice | **Real.** OpenAI `whisper-1`, optional |
+| Glasses app | **Real** Even Hub app, verified in the official simulator 0.9.5. **Not yet run on physical G2 hardware**, so the store's locked-phone check is untested |
+| Profiles | **Real.** The interview and calls profiles change wording only; the labelled evaluation and live runs used the studio profile |
+| Users | Rehearsed with people playing clients. **Not yet a working professional's real day** |
+| Scope | One calendar per server, one fixed time-zone offset |
 
 Privacy design, data stored and data flows: [`docs/PRIVACY.md`](docs/PRIVACY.md).
 
-## Run it yourself
+## Run it locally
 
 ```bash
 npm ci && npm ci --prefix glasses
 npm run typecheck     # server, glasses and site, strict TypeScript
-npm test              # 89 server + 15 glasses tests, no network needed
-npm run eval          # 32 labelled salon days vs. "push everyone back"
+npm test              # 107 server + 19 glasses tests, no network needed
+npm run eval          # 32 labelled days vs "push everyone back"
 ```
 
-To run against your own calendar you need Node 22.13+, a Google Cloud OAuth client (Desktop type, Calendar API enabled) saved as `.keys/google_client.json`, and a Telegram bot token in `.keys/telegram_token`. An OpenAI key in `.keys/openai_key` turns voice on; without it, swipes and menu presets still work. `.keys/` is git-ignored.
-
-The salon defaults are UTC+1, open 09:00–19:00, 45-minute services. [`.env.example`](.env.example) lists every setting.
+Against your own calendar: Node 22.13+, a Google OAuth client (Desktop type, Calendar API on) at `.keys/google_client.json`, and a Telegram bot token at `.keys/telegram_token`. `.keys/openai_key` turns voice on; `.keys/telegram_token_demo` turns judge sandboxes on. `.keys/` is git-ignored, and [`.env.example`](.env.example) lists every setting.
 
 ```bash
-npm run connect:google                 # once: sign in as the stylist, saves .keys/google_token.json
+npm run connect:google                 # once: sign in, saves .keys/google_token.json
 npm run server                         # prints a 6-digit pairing code
-npm run seed                           # optional: a test day with client links
 npm run dev --prefix glasses           # the glasses app
 npm run simulate --prefix glasses -- "http://localhost:5173/?pair=<code>"
+MORA_API=https://your.server npm run pack --prefix glasses   # the Even Hub package, with its SHA-256
 ```
 
-## Project layout
-
 ```
-server/src   planner · executor · journal · front desk · Google · Telegram · voice · HTTP
-server/test  89 tests: planner invariants, fault injection, client flows, voice grammar, HTTP access
-glasses/     Even Hub app (Vite + SDK) and 15 tests that drive the real bundle on a virtual clock
-eval/        32 labelled salon days and the scoring shared with the site
-site/        judge site and proof page, built from the same code
-scripts/     connect Google · seed a test day · live crash drill
+server/src   planner · executor · journal · front desk · sandboxes · Google · Telegram · voice · HTTP
+server/test  107 tests: planner invariants, fault injection, client flows, sandboxes, voice, HTTP
+glasses/     Even Hub app, its package script, and 19 tests that drive the real bundle on a virtual clock
+eval/        32 labelled days and the scoring shared with the site
+site/        judge site, /try and /proof, built from the same code
 deploy/      Lightsail: Caddy, systemd, deploy script
 docs/        privacy design · captured evidence
 ```
 
 ## AI disclosure
 
-Built by cassxbt with AI coding assistants (Anthropic's Claude) under human direction and review. Every non-trivial change was written against tests, and independent AI reviewers stress-tested each milestone; their findings and fixes are in the commit history.
+Built by cassxbt with AI coding assistants (Anthropic's Claude) under human direction and review. Independent AI reviewers stress-tested each milestone; their findings and the fixes are in the commit history.
 
 ## License
 
-MIT. Built during **Heads Up: Even Realities Hackathon** (Even Realities × TVM Ventures × Daos Hub), 23–29 Nov 2026. Everything in this repository was written during the event; the work from 23–25 Nov was first committed on the evening of 25 Nov, in logical steps, which is why the history starts there. Only open-source tooling existed before Nov 23: the Even Hub SDK and simulator, TypeScript, Vite and esbuild.
+MIT. Built for **Heads Up: Even Realities Hackathon** (Even Realities × TVM Ventures × Daos Hub), 23–29 Nov 2026 · **Track 04 AI Assistants & Work** · **Best Telegram integration**. **Team:** cassxbt ([@Cassxbt](https://github.com/Cassxbt)).
+
+Everything here was written during the event. The work from 23–25 Nov was first committed on the evening of 25 Nov, in logical steps, which is why the history starts there. Only open-source tooling existed before 23 Nov: the Even Hub SDK and simulator, TypeScript, Vite and esbuild.

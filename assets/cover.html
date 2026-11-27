@@ -1,0 +1,48 @@
+<!doctype html>
+<!-- README cover, rendered at 1280x640 (2x). The lens and message text are verbatim output of
+     server/src/lens.ts (previewLens, noticeText) for the interview profile; nothing is mocked up. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&family=Geist+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; }
+  body { width: 1280px; height: 640px; background: #070807; color: #f2f2ee; font-family: Geist, system-ui, sans-serif; display: grid; grid-template-columns: 430px 1fr; align-items: center; gap: 56px; padding: 0 72px; box-sizing: border-box; overflow: hidden; }
+  .eyebrow { font: 13px "Geist Mono", monospace; letter-spacing: .14em; text-transform: uppercase; color: #8b8f8a; margin: 0 0 22px; }
+  h1 { font-weight: 300; font-size: 60px; line-height: 1.02; letter-spacing: -.035em; margin: 0 0 22px; }
+  p { color: #b9bcb6; font-size: 19px; line-height: 1.45; margin: 0; }
+  .stage { position: relative; height: 420px; }
+  .lens { position: absolute; left: 0; top: 18px; width: 560px; height: 280px; background: #000; border: 1px solid #222622; clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px)); }
+  .lens pre { margin: 0; padding: 22px 26px; font: 400 20px/1.42 Geist, sans-serif; color: #39ff7a; text-shadow: 0 0 6px rgba(57, 255, 122, .35); white-space: pre-wrap; }
+  .tag { position: absolute; font: 11px "Geist Mono", monospace; letter-spacing: .12em; text-transform: uppercase; color: #6f736e; }
+  .phone { position: absolute; right: 0; bottom: 0; width: 330px; background: #f2f2ee; color: #0c0d0c; padding: 18px 18px 14px; clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px)); box-shadow: 0 30px 60px rgba(0,0,0,.5); }
+  .phone .from { font: 11px "Geist Mono", monospace; letter-spacing: .1em; text-transform: uppercase; color: #6b6e69; margin-bottom: 8px; }
+  .phone .msg { font-size: 16px; line-height: 1.42; white-space: pre-wrap; margin-bottom: 14px; }
+  .phone .buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .phone .buttons span { text-align: center; font-size: 13.5px; padding: 9px 4px; background: #e2e3de; }
+</style>
+</head>
+<body>
+  <div>
+    <p class="eyebrow">Mora · for Even G2</p>
+    <h1>Running late, handled from the lens.</h1>
+    <p>Only the people your delay reaches are moved. Each one decides on Telegram. Your lens keeps only who still needs you.</p>
+  </div>
+  <div class="stage">
+    <span class="tag" style="left:0;top:-6px">Even G2 lens · 576 × 288</span>
+    <div class="lens"><pre>FREE AT 11:25   With Anna
+Move 2 - spare 1
+
+11:00 > 11:25  Ben
+11:30 > 11:55  Chloe
+
+Tap to send   Scroll to adjust</pre></div>
+    <div class="phone">
+      <div class="from">Telegram · Ben's phone</div>
+      <div class="msg">Sam is running about 25 min late.
+Your 11:00 interview is now 11:25–11:55.</div>
+      <div class="buttons"><span>That works</span><span>Need another time</span></div>
+    </div>
+  </div>
+</body>
+</html>
