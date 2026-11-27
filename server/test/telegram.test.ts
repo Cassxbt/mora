@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { FrontDesk } from '../src/desk.ts'
 import { Executor } from '../src/executor.ts'
 import { Journal } from '../src/journal.ts'
-import { TelegramBot } from '../src/telegram.ts'
+import { TelegramBot, telegramApi } from '../src/telegram.ts'
 import { FakeCalendar } from './fakes.ts'
 
 // The salon is UTC+1: 11:00Z is 12:00 there. The clock sits at 10:00 local.
@@ -248,4 +248,22 @@ test('scanning the salon QR code after /stop turns messages back on too', async 
   await deliver(world, start(101, '/start book'))
   world.telegram.restore()
   assert.equal(world.journal.chatFor('anna'), 101)
+})
+
+test('a 429 is retried once after the wait Telegram names; a long wait is not', async () => {
+  const real = globalThis.fetch
+  const answers = [{ ok: false, error_code: 429, parameters: { retry_after: 0.01 } }, { ok: true, result: { message_id: 1 } }]
+  let calls = 0
+  globalThis.fetch = (async () => new Response(JSON.stringify(answers[calls++] ?? { ok: false, error_code: 500 }))) as typeof fetch
+  try {
+    const call = telegramApi('token', () => new AbortController().signal)
+    assert.equal((await call('sendMessage', {})).ok, true)
+    assert.equal(calls, 2)
+    calls = 0
+    answers[0] = { ok: false, error_code: 429, parameters: { retry_after: 60 } }
+    assert.equal((await call('sendMessage', {})).error_code, 429, 'a minute-long wait is an outage, not a pause')
+    assert.equal(calls, 1)
+  } finally {
+    globalThis.fetch = real
+  }
 })

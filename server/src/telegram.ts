@@ -8,12 +8,55 @@ import { PROFILES, type Profile } from './profile.ts'
 
 const TIMEOUT_MS = 40_000
 const POLL_BACKOFF_MS = 3_000
+// Telegram asks a bot that sends too fast to wait; longer than this is an outage, not a pause.
+const MAX_RETRY_AFTER_S = 10
 
 type Sender = { id: number; first_name?: string }
 type CallbackQuery = { id: string; from: Sender; data?: string; message?: { chat: { id: number }; message_id: number } }
-type Update = { update_id: number; message?: { chat: { id: number; type: string }; from?: Sender; text?: string }; callback_query?: CallbackQuery }
+export type Update = { update_id: number; message?: { chat: { id: number; type: string }; from?: Sender; text?: string }; callback_query?: CallbackQuery }
 type Button = { text: string; callback_data: string }
-type ApiResult = { ok: boolean; result?: unknown; error_code?: number; description?: string }
+type ApiResult = { ok: boolean; result?: unknown; error_code?: number; description?: string; parameters?: { retry_after?: number } }
+export type TelegramCall = (method: string, params: Record<string, unknown>) => Promise<ApiResult>
+
+// A Bot API client. A 429 is retried once after the wait Telegram names, so a room full of people
+// answering at the same moment still gets through. `signal` cancels anything in flight on shutdown.
+export function telegramApi(token: string, signal: () => AbortSignal): TelegramCall {
+  const call: TelegramCall = async (method, params) => {
+    const init = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(params) }
+    const res = await fetchConnected(
+      `https://api.telegram.org/bot${token}/${method}`,
+      { ...init, signal: AbortSignal.any([AbortSignal.timeout(TIMEOUT_MS), signal()]) },
+      signal(),
+    )
+    return (await res.json()) as ApiResult
+  }
+  return async (method, params) => {
+    const first = await call(method, params)
+    const wait = first.error_code === 429 ? (first.parameters?.retry_after ?? 1) : null
+    if (wait === null || wait > MAX_RETRY_AFTER_S) return first
+    await new Promise(r => setTimeout(r, wait * 1000))
+    return call(method, params)
+  }
+}
+
+// Long-polls one bot's updates until `running()` turns false, handing each over in order.
+export async function pollUpdates(call: TelegramCall, running: () => boolean, handle: (update: Update) => Promise<void>): Promise<void> {
+  let offset = 0
+  while (running()) {
+    try {
+      const res = await call('getUpdates', { offset, timeout: 25, allowed_updates: ['message', 'callback_query'] })
+      // A refusal (another poller, a revoked token) must not turn into a tight retry loop.
+      if (!res.ok) throw new Error(`getUpdates ${res.error_code}: ${res.description}`)
+      for (const update of (res.result ?? []) as Update[]) {
+        offset = update.update_id + 1
+        await handle(update).catch(error => console.error('telegram update failed', error))
+      }
+    } catch {
+      // Polling drops on flaky links are routine; the next poll resumes from the same offset.
+      if (running()) await new Promise(r => setTimeout(r, POLL_BACKOFF_MS))
+    }
+  }
+}
 
 // A client's answer is bound to the exact change it was sent for: r:<operation>:<position>:<a|d>.
 // The booking's position in that change keeps the button inside Telegram's 64-byte limit
@@ -25,14 +68,13 @@ const PICK = /^p:([0-9a-f]{8}):(\d|x)$/
 const BOOK = /^b:([0-9a-f]{8}):(\d|x)$/
 
 export class TelegramBot implements NoticePort {
-  readonly #token: string
+  readonly #api: TelegramCall
   readonly #journal: Journal
   readonly #stylist: string
   readonly #profile: Profile
   readonly #offsetMin: number
   readonly #now: () => number
   #desk: FrontDesk | null = null
-  #offset = 0
   #running = false
   #stopping = new AbortController()
 
@@ -45,7 +87,7 @@ export class TelegramBot implements NoticePort {
     profile: Profile = PROFILES.studio,
   ) {
     this.#profile = profile
-    this.#token = token
+    this.#api = telegramApi(token, () => this.#stopping.signal)
     this.#journal = journal
     this.#stylist = stylist
     this.#offsetMin = offsetMin
@@ -74,10 +116,15 @@ export class TelegramBot implements NoticePort {
 
   start(desk: FrontDesk): void {
     if (this.#running) return
-    this.#desk = desk
+    this.attach(desk)
     this.#running = true
     this.#stopping = new AbortController()
-    void this.#loop()
+    void pollUpdates(this.#api, () => this.#running, update => this.handle(update))
+  }
+
+  // For a bot whose updates arrive through someone else's poller, e.g. a judge sandbox.
+  attach(desk: FrontDesk): void {
+    this.#desk = desk
   }
 
   // The bot token still works and Telegram answers: used by the public health check.
@@ -91,24 +138,7 @@ export class TelegramBot implements NoticePort {
     this.#stopping.abort()
   }
 
-  async #loop(): Promise<void> {
-    while (this.#running) {
-      try {
-        const res = await this.#api('getUpdates', { offset: this.#offset, timeout: 25, allowed_updates: ['message', 'callback_query'] })
-        // A refusal (another poller, a revoked token) must not turn into a tight retry loop.
-        if (!res.ok) throw new Error(`getUpdates ${res.error_code}: ${res.description}`)
-        for (const update of (res.result ?? []) as Update[]) {
-          this.#offset = update.update_id + 1
-          await this.#handle(update).catch(error => console.error('telegram update failed', error))
-        }
-      } catch {
-        // Polling drops on flaky links are routine; the next poll resumes from the same offset.
-        if (this.#running) await new Promise(r => setTimeout(r, POLL_BACKOFF_MS))
-      }
-    }
-  }
-
-  async #handle(update: Update): Promise<void> {
+  async handle(update: Update): Promise<void> {
     const text = update.message?.text
     const message = update.message
     if (message?.chat.type === 'private' && text?.startsWith('/start')) return this.#onStart(message.chat.id, text, message.from?.first_name)
@@ -293,14 +323,6 @@ export class TelegramBot implements NoticePort {
       reply_markup: { inline_keyboard: rows },
     })
   }
-
-  async #api(method: string, params: Record<string, unknown>): Promise<ApiResult> {
-    const signal = AbortSignal.any([AbortSignal.timeout(TIMEOUT_MS), this.#stopping.signal])
-    const init = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(params), signal }
-    const res = await fetchConnected(`https://api.telegram.org/bot${this.#token}/${method}`, init, this.#stopping.signal)
-    return (await res.json()) as ApiResult
-  }
-
 }
 
 // The stylist's calendar shows the client's own name as they wrote it; only the lens is ASCII.
