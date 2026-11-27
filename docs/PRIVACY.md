@@ -21,6 +21,17 @@ One SQLite file on the stylist's own server (`mora.db`):
 
 Mora does **not** store message text, phone numbers, Telegram usernames or audio (OpenAI's own API data retention applies to the clip it transcribes). A self-booking client's Telegram first name becomes the calendar entry's title, so the stylist knows who is coming. Silence and very short audio are discarded before any transcription request is made.
 
+## Judge sandboxes
+
+The demo page at `/try` opens a private demo day per visitor, so judges never share state with each other or with the real salon.
+
+| | |
+|---|---|
+| What is real | The planner, executor, front desk, journal and Telegram bot are the production code. The judge's own phone receives the notice through a separate demo bot and answers it |
+| What is simulated | The calendar is held in memory with Google's conditional-write rules. Ben, Chloe and Dan are simulated clients that confirm on their own; the page says so |
+| What is kept | The judge's Telegram chat id, inside that sandbox only, in memory. The judge appears on the lens as "Guest", never by their Telegram name. A sandbox is deleted after 30 minutes without use, and nothing from it is written to disk |
+| Limits | 5 new sandboxes per visitor per 10 minutes, 50 at once. The demo bot messages only a chat that pressed Start on that sandbox's link, and a link belongs to the first account that presses it |
+
 ## Where data goes
 
 | Service | What it receives | Why |

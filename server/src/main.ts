@@ -3,9 +3,10 @@ import { config } from './config.ts'
 import { FrontDesk } from './desk.ts'
 import { Executor } from './executor.ts'
 import { GoogleCalendar } from './google.ts'
-import { serve } from './http.ts'
+import { salon, serve } from './http.ts'
 import { Journal } from './journal.ts'
 import { Mora } from './mora.ts'
+import { Sandboxes } from './sandbox.ts'
 import { TelegramBot } from './telegram.ts'
 import { OpenAITranscriber } from './voice.ts'
 
@@ -39,6 +40,18 @@ const voice = (() => {
     return null
   }
 })()
+// Judge sandboxes need their own bot; without its token the rest of Mora runs as before.
+const sandboxes = (() => {
+  const token = config.demoToken()
+  if (!token) {
+    console.warn('No .keys/telegram_token_demo: judge sandboxes are off')
+    return null
+  }
+  const boxes = new Sandboxes({ token, bot: config.demoBot, site: config.site })
+  boxes.start()
+  setInterval(() => boxes.sweep(), 60_000)
+  return boxes
+})()
 // What the public proof page can see: which commit runs, and whether each provider answers right now.
 // Checked at most every 30 seconds, so the page cannot be used to hammer Google or Telegram.
 const revision = existsSync('REVISION') ? readFileSync('REVISION', 'utf8').trim() : 'dev'
@@ -66,11 +79,12 @@ const checkHealth = async () => ({
   voice: voice !== null,
   recovery: lastRecovery,
   clients: journal.lastClientActivity(),
+  sandboxes: sandboxes?.size ?? null,
 })
 const currentHealth = () => {
   if (!health || Date.now() - health.at > HEALTH_TTL_MS) health = { at: Date.now(), body: checkHealth() }
   return health.body
 }
 
-serve(mora, config.port, { deviceKey: config.deviceKey(), pairCode: config.pairCode }, voice, Date.now, currentHealth)
+serve(salon(mora, { deviceKey: config.deviceKey(), pairCode: config.pairCode }), config.port, voice, Date.now, currentHealth, sandboxes)
 console.log(`Mora on :${config.port} · pairing code ${config.pairCode}`)

@@ -34,5 +34,10 @@ export const config = {
     refreshToken: JSON.parse(readKey('google_token.json')).refresh_token as string,
   }),
   telegramToken: () => readKey('telegram_token'),
+  // A second bot for judge sandboxes, so a judge's chat is never also a real client's chat.
+  demoToken: () => (existsSync(join(keys, 'telegram_token_demo')) ? readKey('telegram_token_demo') : null),
+  demoBot: env('MORA_DEMO_BOT', 'MoraDemoBot'),
+  // Where the judge site lives: expired demo links point back to it.
+  site: env('MORA_SITE', 'http://localhost:8787'),
   openaiKey: () => readKey('openai_key'),
 }

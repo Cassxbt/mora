@@ -329,6 +329,10 @@ export class Journal {
     return (this.#db.prepare('SELECT event_id FROM clients WHERE chat_id = ?').all(chatId) as { event_id: string }[]).map(r => r.event_id)
   }
 
+  close(): void {
+    this.#db.close()
+  }
+
   chatFor(eventId: string): number | null {
     const row = this.#db.prepare('SELECT chat_id FROM clients WHERE event_id = ? AND muted = 0').get(eventId) as
       | { chat_id: number | null }

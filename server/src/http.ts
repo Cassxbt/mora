@@ -1,6 +1,8 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { timingSafeEqual } from 'node:crypto'
 import type { Mora } from './mora.ts'
+import { PROFILES, type ProfileName } from './profile.ts'
+import type { SandboxSession } from './sandbox.ts'
 import { parseDelay, sounds, type Transcriber } from './voice.ts'
 
 // Guessing a six-digit code at five tries a minute takes months; a burst only costs a minute.
@@ -9,6 +11,9 @@ const PAIR_ATTEMPTS_PER_WINDOW = 5
 const MAX_BODY_BYTES = 16 * 1024
 // Twelve seconds of 16 kHz 16-bit mono speech.
 const MAX_AUDIO_BYTES = 12 * 16_000 * 2
+// Five demo days per visitor per ten minutes is plenty for a person and useless for a script.
+const SANDBOX_WINDOW_MS = 10 * 60_000
+const SANDBOX_OPENS_PER_WINDOW = 5
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -19,15 +24,37 @@ const CORS = {
 
 class BadRequest extends Error {}
 
+// Who a device is: a pairing code buys a key, and a key names the Mora it may drive.
+export type Devices = {
+  pair(code: string): string | null
+  mora(key: string): Mora | null
+}
+
+// Judge sandboxes: a private demo day per visitor.
+export type Demo = {
+  open(profile: ProfileName): Pick<SandboxSession, 'key' | 'code' | 'startLink' | 'profile'> | null
+  mora(key: string): Mora | null
+  keyForCode(code: string): string | null
+}
+
+// The real salon: one pairing code and one key, both compared in constant time.
+export function salon(mora: Mora, access: { deviceKey: string; pairCode: string }): Devices {
+  return {
+    pair: code => (same(code, access.pairCode) ? access.deviceKey : null),
+    mora: key => (same(key, access.deviceKey) ? mora : null),
+  }
+}
+
 export function serve(
-  mora: Mora,
+  devices: Devices,
   port: number,
-  access: { deviceKey: string; pairCode: string },
   voice: Transcriber | null,
   now: () => number = Date.now,
   health: () => Promise<unknown> = async () => ({ ok: true }),
+  demo: Demo | null = null,
 ) {
   let pairAttempts: number[] = []
+  const opens = new Map<string, number[]>()
   const server = createServer(async (req, res) => {
     if (req.method === 'OPTIONS') return reply(res, 204)
     const url = new URL(req.url ?? '/', 'http://local')
@@ -39,10 +66,26 @@ export function serve(
         if (pairAttempts.length >= PAIR_ATTEMPTS_PER_WINDOW) return reply(res, 429, { error: 'too many tries, wait a minute' })
         pairAttempts.push(now())
         const { code } = ((await readJson(req)) ?? {}) as { code?: unknown }
-        if (!same(String(code ?? ''), access.pairCode)) return reply(res, 401, { error: 'wrong code' })
-        return reply(res, 200, { key: access.deviceKey })
+        const key = devices.pair(String(code ?? '')) ?? demo?.keyForCode(String(code ?? '')) ?? null
+        if (!key) return reply(res, 401, { error: 'wrong code' })
+        return reply(res, 200, { key })
       }
-      if (!same(String(req.headers['x-mora-key'] ?? ''), access.deviceKey)) return reply(res, 401, { error: 'unknown device' })
+      if (req.method === 'POST' && url.pathname === '/sandbox') {
+        if (!demo) return reply(res, 503, { error: 'demo unavailable' })
+        const { profile } = ((await readJson(req)) ?? {}) as { profile?: unknown }
+        if (typeof profile !== 'string' || !(profile in PROFILES)) throw new BadRequest('profile')
+        const visitor = clientAddress(req)
+        const recent = (opens.get(visitor) ?? []).filter(t => now() - t < SANDBOX_WINDOW_MS)
+        if (recent.length >= SANDBOX_OPENS_PER_WINDOW) return reply(res, 429, { error: 'too many demos, wait a few minutes' })
+        opens.set(visitor, [...recent, now()])
+        const session = demo.open(profile as ProfileName)
+        if (!session) return reply(res, 503, { error: 'every demo seat is taken, try again in a few minutes' })
+        const { key, code, startLink } = session
+        return reply(res, 200, { key, code, startLink, profile: session.profile })
+      }
+      const deviceKey = String(req.headers['x-mora-key'] ?? '')
+      const mora = devices.mora(deviceKey) ?? demo?.mora(deviceKey) ?? null
+      if (!mora) return reply(res, 401, { error: 'unknown device' })
       if (req.method === 'GET' && url.pathname === '/preview') {
         const positive = (name: string) => {
           const raw = url.searchParams.get(name)
@@ -89,6 +132,13 @@ export function serve(
   })
   server.listen(port)
   return server
+}
+
+// Behind Caddy every request comes from loopback; the visitor is the first forwarded address.
+function clientAddress(req: IncomingMessage): string {
+  const direct = req.socket.remoteAddress ?? ''
+  const forwarded = String(req.headers['x-forwarded-for'] ?? '').split(',')[0].trim()
+  return /^(::1|127\.|::ffff:127\.)/.test(direct) && forwarded ? forwarded : direct
 }
 
 function same(given: string, expected: string): boolean {
