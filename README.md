@@ -6,7 +6,7 @@
 
 [![CI](https://github.com/Cassxbt/mora/actions/workflows/ci.yml/badge.svg)](https://github.com/Cassxbt/mora/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Tests](https://img.shields.io/badge/tests-126%20passing-10b981)
+![Tests](https://img.shields.io/badge/tests-131%20passing-10b981)
 ![Even G2](https://img.shields.io/badge/Even%20G2-Even%20Hub%20SDK%200.0.16-111111)
 ![Sponsors](https://img.shields.io/badge/Google%20Calendar%20·%20Telegram-live-26A5E4)
 [![Live](https://img.shields.io/badge/live-35--176--108--9.sslip.io-0c0e0d)](https://35-176-108-9.sslip.io)
@@ -93,7 +93,7 @@ The [proof page](https://35-176-108-9.sslip.io/proof) shows the same checks, tur
 
 ```bash
 npm ci && npm ci --prefix glasses
-npm run typecheck && npm test && npm run eval   # 107 server + 19 glasses tests · 32/32 labelled days
+npm run typecheck && npm test && npm run eval   # 111 server + 20 glasses tests · 32/32 labelled days
 ```
 
 ## Five gates between a tap and a phone
@@ -197,7 +197,7 @@ Privacy design, data stored and data flows: [`docs/PRIVACY.md`](docs/PRIVACY.md)
 ```bash
 npm ci && npm ci --prefix glasses
 npm run typecheck     # server, glasses and site, strict TypeScript
-npm test              # 107 server + 19 glasses tests, no network needed
+npm test              # 111 server + 20 glasses tests, no network needed
 npm run eval          # 32 labelled days vs "push everyone back"
 ```
 
@@ -213,8 +213,8 @@ MORA_API=https://your.server npm run pack --prefix glasses   # the Even Hub pack
 
 ```
 server/src   planner · executor · journal · front desk · sandboxes · Google · Telegram · voice · HTTP
-server/test  107 tests: planner invariants, fault injection, client flows, sandboxes, voice, HTTP
-glasses/     Even Hub app, its package script, and 19 tests that drive the real bundle on a virtual clock
+server/test  111 tests: planner invariants, fault injection, client flows, sandboxes, voice, HTTP
+glasses/     Even Hub app, its package script, and 20 tests that drive the real bundle on a virtual clock
 eval/        32 labelled days and the scoring shared with the site
 site/        judge site, /try and /proof, built from the same code
 deploy/      Lightsail: Caddy, systemd, deploy script
