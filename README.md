@@ -190,7 +190,7 @@ flowchart LR
 | Users | Rehearsed with people playing clients. **Not yet a working professional's real day** |
 | Scope | One calendar per server, one fixed time-zone offset |
 
-Privacy design, data stored and data flows: [`docs/PRIVACY.md`](docs/PRIVACY.md).
+Privacy design, data stored and data flows: [`docs/PRIVACY.md`](docs/PRIVACY.md). Who it is for, what we do not know yet, a pricing hypothesis and what Mora will never do: [`docs/BUSINESS.md`](docs/BUSINESS.md).
 
 ## Run it locally
 
