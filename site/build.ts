@@ -50,6 +50,7 @@ const values: Record<string, string> = {
   dayRows: daysHtml(scored),
   // The privacy page is the repository's PRIVACY.md, so the site can never say something else.
   privacyBody: await marked.parse(readFileSync(`${root}docs/PRIVACY.md`, 'utf8')),
+  termsBody: await marked.parse(readFileSync(`${root}docs/TERMS.md`, 'utf8')),
 }
 
 rmSync(dist, { recursive: true, force: true })
@@ -63,7 +64,7 @@ await build({
   outdir: `${dist}/assets`,
   logLevel: 'warning',
 })
-for (const page of ['index.html', 'proof.html', 'try.html', 'privacy.html']) {
+for (const page of ['index.html', 'proof.html', 'try.html', 'privacy.html', 'terms.html']) {
   const html = readFileSync(`${site}${page}`, 'utf8').replace(/\{\{(\w+)\}\}/g, (_, key: string) => {
     if (!(key in values)) throw new Error(`${page}: no value for {{${key}}}`)
     return values[key]
@@ -72,4 +73,6 @@ for (const page of ['index.html', 'proof.html', 'try.html', 'privacy.html']) {
 }
 cpSync(`${site}styles.css`, `${dist}/styles.css`)
 cpSync(`${root}docs/evidence`, `${dist}/evidence`, { recursive: true })
+for (const icon of ['mora-icon.svg', 'favicon-32.png', 'apple-touch-icon.png']) cpSync(`${root}assets/brand/${icon}`, `${dist}/${icon}`)
+cpSync(`${root}assets/cover.png`, `${dist}/og.png`)
 console.log(`site/dist built: ${t.correct}/${t.days} days, ${values.tests} tests, commit ${values.revision}`)
