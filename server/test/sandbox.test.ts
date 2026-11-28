@@ -32,6 +32,8 @@ test("a new sandbox is Sam's mid-morning: 25 minutes late moves Ben, the judge a
   assert.equal(preview.canSend, true)
   assert.equal(preview.moving, 3)
   assert.match(preview.lens, /^FREE AT 10:\d\d   With Anna$/m)
+  assert.equal(preview.chairLabel, 'Anna', 'pages show the name, never the salted id')
+  assert.notEqual(preview.chair, 'Anna')
   assert.match(preview.lens, /Ben\n.*Guest\n.*Chloe/)
   assert.match(preview.lens, /spare 1/)
   assert.match(session.startLink, /^https:\/\/t\.me\/MoraDemoBot\?start=[\w-]{8,}$/)

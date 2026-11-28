@@ -360,3 +360,17 @@ test('a tap while a notice covers the plan shows the plan first, and never sends
   assert.equal(glasses.commits().length, 1, 'nothing more was sent')
   glasses.shutdown()
 })
+
+test('when a notice clears, the plan underneath gets the full reading time before a tap can send it', async () => {
+  const glasses = await boot({ route: server({ '/commit': () => ({ json: { stale: PREVIEW({ planId: 'bbbbbbbbbbbb', lens: 'NEW PLAN' }) } }) }) })
+  await glasses.advance(800)
+  await glasses.send(events.tap())
+  await glasses.advance(3200)
+  assert.match(glasses.shown(), /Day changed/)
+  await glasses.advance(1500)
+  assert.equal(glasses.shown(), 'NEW PLAN')
+  await glasses.advance(50)
+  await glasses.send(events.tap())
+  assert.doesNotMatch(glasses.shown(), /Sending/, 'a tap 50 ms after the plan reappears does not arm')
+  glasses.shutdown()
+})

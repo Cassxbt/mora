@@ -6,6 +6,7 @@ type Preview = {
   planId: string
   freeAt: number
   chair: string | null
+  chairLabel: string | null
   chairOptions: string[]
   canSend: boolean
   confirmChair: boolean
@@ -146,7 +147,7 @@ function render(): void {
   const tap = $<HTMLButtonElement>('#tap')
   const other = $<HTMLButtonElement>('#other')
   tap.disabled = !preview || (!preview.canSend && !preview.confirmChair)
-  tap.textContent = preview?.confirmChair && preview.chair ? `Tap if Sam is with ${preview.chair}` : 'Tap to send'
+  tap.textContent = preview?.confirmChair && preview.chairLabel ? `Tap if Sam is with ${preview.chairLabel}` : 'Tap to send'
   other.hidden = !preview || preview.chairOptions.length < 2
 }
 
@@ -177,7 +178,7 @@ async function propose(options: { late?: number; chair?: string } = {}): Promise
   render()
   note(
     next.confirmChair
-      ? `More than one person could be with Sam, so the first tap only confirms who. Not ${next.chair}? Choose "With someone else".`
+      ? `More than one person could be with Sam, so the first tap only confirms who. Not ${next.chairLabel}? Choose "With someone else".`
       : next.canSend
         ? `This tells ${next.moving} ${next.moving === 1 ? 'person' : 'people'}. You get 3 seconds to stop it.`
         : 'Nothing to send at this delay. Try a longer one.',
@@ -220,6 +221,7 @@ function disarm(): void {
 
 async function send(plan: Preview): Promise<void> {
   countdown = undefined
+  const ticket = ++request
   preview = null
   render()
   lens('Moving bookings...')
@@ -227,8 +229,11 @@ async function send(plan: Preview): Promise<void> {
   try {
     result = await api<{ stale?: Preview }>('/commit', { planId: plan.planId, freeAt: plan.freeAt, chair: plan.chair, sure })
   } catch (error) {
-    return fail(error)
+    if (ticket === request) fail(error)
+    return
   }
+  // The judge switched days while this was in flight: its answer belongs to a day no longer shown.
+  if (ticket !== request) return
   if (result.stale) {
     preview = result.stale
     lens(`Day changed. Check again:\n${result.stale.lens}`)

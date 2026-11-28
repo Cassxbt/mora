@@ -111,7 +111,10 @@ function hint(note: string): void {
   clearTimeout(hintTimer)
   render(note)
   hintTimer = setTimeout(() => {
-    if (lastLens === note) render(base)
+    if (lastLens !== note) return
+    // What comes back is new to the eye, so it gets the same reading time as anything else.
+    shownAt = Date.now()
+    render(base)
   }, HINT_MS)
 }
 

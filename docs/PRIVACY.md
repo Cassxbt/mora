@@ -57,6 +57,10 @@ The Even Hub package asks for exactly two permissions.
 - `/stop` ends all messages about existing bookings and cancels the chat's open offers at once; pressing Start on their link again resumes them. The chat id stays tied to the client's existing bookings, muted, for two reasons: nobody else can claim those booking links, and the one-booking-per-client limit still holds. Anything the client had not settled shows on the stylist's lens as "call".
 - A client who cannot be reached is never silently dropped: the lens tells the stylist to call.
 
+## Contact and deletion
+
+Mora is built by cassxbt. To ask what Mora holds about you, or to have it deleted, email lillycassie9@gmail.com. A client can also send `/stop` to the bot at any time; a judge's demo day is deleted on its own after 30 idle minutes.
+
 ## Known limits
 
 - Single salon, single server. Judge sandboxes are isolated from each other and from the salon in memory; there is no multi-tenant isolation for real businesses yet.

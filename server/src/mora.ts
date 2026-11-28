@@ -13,6 +13,8 @@ export type Preview = {
   planId: string
   freeAt: number
   chair: string | null
+  // The name to show people; `chair` is the calendar's id and only ever sent back.
+  chairLabel: string | null
   chairOptions: string[]
   canSend: boolean
   // More than one client could still be in the chair: the wearer confirms who before sending.
@@ -55,6 +57,7 @@ export class Mora {
       planId: planId(result, chair, events),
       freeAt: ready,
       chair: chair?.id ?? null,
+      chairLabel: chair?.label ?? null,
       chairOptions: candidates.map(a => a.id),
       canSend: sendable && !ask,
       confirmChair: ask,
