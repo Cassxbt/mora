@@ -374,3 +374,22 @@ test('when a notice clears, the plan underneath gets the full reading time befor
   assert.doesNotMatch(glasses.shown(), /Sending/, 'a tap 50 ms after the plan reappears does not arm')
   glasses.shutdown()
 })
+
+test('once a plan is sent, a hold with no speech never brings it back as if it were new', async () => {
+  let sent = false
+  const glasses = await boot({
+    route: server({
+      '/commit': () => ((sent = true), { json: { op: { planId: 'aaaaaaaaaaaa' } } }),
+      '/status': () => ({ json: sent ? { lens: 'STATUS', live: true, op: { planId: 'aaaaaaaaaaaa' } } : { lens: 'IDLE', live: false, op: null } }),
+    }),
+  })
+  await glasses.advance(800)
+  await glasses.send(events.tap())
+  await glasses.advance(3500)
+  assert.equal(glasses.shown(), 'STATUS')
+  await glasses.send(events.hold())
+  await glasses.send(events.release())
+  await glasses.advance(1000)
+  assert.notEqual(glasses.shown(), 'PREVIEW', 'the plan already sent is not shown again')
+  glasses.shutdown()
+})

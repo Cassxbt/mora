@@ -88,6 +88,8 @@ let scrollTimer: ReturnType<typeof setTimeout> | undefined
 let countdown: ReturnType<typeof setTimeout> | undefined
 let poll: ReturnType<typeof setInterval> | undefined
 let listening: { chunks: Uint8Array[]; timer: ReturnType<typeof setTimeout> } | null = null
+// Where a hold to talk began, so saying nothing returns the wearer exactly there.
+let heardFrom: Screen = 'preview'
 
 function render(content: string): void {
   lastLens = content
@@ -223,8 +225,10 @@ async function send(plan: Preview): Promise<void> {
       hint('Day changed.\nCheck the new plan.')
       return
     }
-    // Who the wearer is with is settled for this change only; the next delay asks afresh.
+    // Who the wearer is with is settled for this change only; the next delay asks afresh. The sent
+    // plan is forgotten too, so nothing can bring it back onto the lens as if it were new.
     chairSure = false
+    preview = null
     await showStatus()
   } catch (error) {
     showFailure(error, 'commit')
@@ -280,6 +284,7 @@ function stopPolling(): void {
 // time: the preview still shows exactly who moves, and nothing is sent without a tap.
 async function listen(windowMs = LISTEN_MAX_MS): Promise<void> {
   if (listening || screen === 'sending' || screen === 'countdown' || screen === 'hearing') return
+  heardFrom = screen
   listening = { chunks: [], timer: setTimeout(() => void hear(), windowMs) }
   show('listening', 'Listening...\n\nSay how late, like "twenty minutes"')
   try {
@@ -305,6 +310,11 @@ async function stopMic(): Promise<Uint8Array[]> {
 async function dropMic(): Promise<void> {
   if (!listening) return
   await stopMic()
+  returnFromMic()
+}
+
+function returnFromMic(): void {
+  if (heardFrom === 'status') return void showStatus()
   if (preview) show('preview', preview.lens)
   else void showPreview()
 }
@@ -312,7 +322,7 @@ async function dropMic(): Promise<void> {
 async function hear(): Promise<void> {
   const chunks = await stopMic()
   const size = chunks.reduce((total, c) => total + c.length, 0)
-  if (size < MIN_SPEECH_BYTES) return void (preview ? show('preview', preview.lens) : showPreview())
+  if (size < MIN_SPEECH_BYTES) return returnFromMic()
   const audio = new Uint8Array(size)
   chunks.reduce((offset, c) => (audio.set(c, offset), offset + c.length), 0)
   const ticket = ++request
