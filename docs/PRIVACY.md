@@ -42,6 +42,15 @@ The demo page at `/try` opens a private demo day per visitor, so judges never sh
 
 No AI reads clients' messages or drafts anything to them. Every word a client receives is a fixed template. Voice is parsed by a strict grammar, not a model, so speech can only ever choose a time.
 
+## App permissions
+
+The Even Hub package asks for exactly two permissions.
+
+| Permission | Used for | Never used for |
+|---|---|---|
+| `network`, whitelisted to `https://moralens.xyz` | Reading today's appointments and sending the change the wearer approved | Any other server, analytics or tracking |
+| `g2-microphone` | Hearing how late the wearer is running, only while they hold the temple or for 4 seconds after "Say how late". The audio is sent once for transcription and Mora does not store it | Listening in the background, or anything but setting a time on the preview |
+
 ## Clients stay in control
 
 - Nobody is messaged unless they tapped their own link and pressed Start (Telegram enforces this too).
@@ -52,6 +61,6 @@ No AI reads clients' messages or drafts anything to them. Every word a client re
 
 - Single salon, single server. Judge sandboxes are isolated from each other and from the salon in memory; there is no multi-tenant isolation for real businesses yet.
 - The journal is not pruned automatically yet. It holds only the fields above.
-- The glasses talk to the server only at the origins the app manifest whitelists: the hosted HTTPS server and `http://localhost:8787` for development.
-- The pairing code stays valid until the server restarts with a new one, and one device key serves every paired pair of glasses. Unpairing means deleting `.keys/device_key` and restarting. The pairing limit is global, so anyone who can reach the port can delay pairing (never bypass it).
+- The published glasses package talks only to `https://moralens.xyz`; the packaging script refuses any other origin. The development manifest also allows `http://localhost:8787`.
+- The pairing code stays valid until the server restarts with a new one, and one device key serves every paired pair of glasses. Unpairing means deleting `.keys/device_key` and restarting. Pairing attempts are limited to 5 a minute per visitor, so a guesser slows only themselves.
 - A self-booking's calendar title is the client's Telegram first name, which they choose.

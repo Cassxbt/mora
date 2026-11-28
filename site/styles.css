@@ -258,3 +258,13 @@ summary { cursor: pointer; font: 13px "Geist Mono", monospace; text-transform: u
   [data-reveal], [data-reveal].pending { opacity: 1; transform: none; transition: none; }
   .phone li { animation: none; }
 }
+
+/* Documents rendered from the repository (privacy) */
+.doc { max-width: 880px; margin: 0 auto; }
+.doc h1 { font-size: clamp(36px, 5vw, 56px); margin: 0 0 24px; }
+.doc h2 { font-size: clamp(24px, 3vw, 32px); margin: 56px 0 16px; }
+.doc p, .doc li { font-size: 16px; line-height: 1.6; }
+.doc table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 14.5px; }
+.doc th, .doc td { text-align: left; vertical-align: top; padding: 12px 14px 12px 0; border-top: 1px solid var(--paper-line); }
+.doc th { font-weight: 500; }
+@media (max-width: 560px) { .doc table { display: block; overflow-x: auto; } }

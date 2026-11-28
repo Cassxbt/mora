@@ -4,6 +4,7 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { build } from 'esbuild'
+import { marked } from 'marked'
 import { rows, totals } from '../eval/score.ts'
 import { scene } from './src/demo.ts'
 import { dayHtml, daysHtml, phoneHtml, totalsHtml } from './src/render.ts'
@@ -47,6 +48,8 @@ const values: Record<string, string> = {
   demoPhone: phoneHtml(demo),
   totalsRows: totalsHtml(t),
   dayRows: daysHtml(scored),
+  // The privacy page is the repository's PRIVACY.md, so the site can never say something else.
+  privacyBody: await marked.parse(readFileSync(`${root}docs/PRIVACY.md`, 'utf8')),
 }
 
 rmSync(dist, { recursive: true, force: true })
@@ -60,7 +63,7 @@ await build({
   outdir: `${dist}/assets`,
   logLevel: 'warning',
 })
-for (const page of ['index.html', 'proof.html', 'try.html']) {
+for (const page of ['index.html', 'proof.html', 'try.html', 'privacy.html']) {
   const html = readFileSync(`${site}${page}`, 'utf8').replace(/\{\{(\w+)\}\}/g, (_, key: string) => {
     if (!(key in values)) throw new Error(`${page}: no value for {{${key}}}`)
     return values[key]
