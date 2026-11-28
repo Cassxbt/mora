@@ -110,7 +110,13 @@ test('invariants hold across 2000 random days', () => {
       previousEnd = move.to.end
     }
     for (const id of result.spared) assert.ok(byId.get(id)!.start >= previousEnd, 'spared clients are genuinely clear')
-    assert.equal(result.moves.length + result.spared.length, day.length, 'every appointment is accounted for')
+    // Anything neither moved nor spared is a fixed block that was over before it could matter.
+    const accounted = new Set([...result.moves.map(m => m.id), ...result.spared])
+    for (const block of day.filter(a => !accounted.has(a.id))) {
+      assert.ok(!block.movable, 'every client is moved or spared')
+      assert.ok(block.end <= ready, 'a passed block is over before the wearer is free')
+      for (const move of result.moves) assert.ok(move.to.start >= block.end || move.to.end <= block.start, 'no move lands on it')
+    }
   }
 })
 
@@ -158,4 +164,30 @@ test('a long overrun keeps the client whose slot ran out while they waited', () 
 test('with Ben already served, only Chloe is waiting', () => {
   const day = [appt('anna', '10:00', '10:30'), appt('ben', '10:30', '10:45'), appt('chloe', '10:45', '11:15')]
   assert.deepEqual(waiting(day, day[1], at('10:50')).map(a => a.id), ['chloe'])
+})
+
+test('a fixed block that is over before the wearer is free never refuses the plan', () => {
+  // Found by an independent review: a stand-up still running at 10:15 blocked a delay to 11:20.
+  const standup = appt('Standup', '09:30', '10:30', false)
+  const anna = appt('Anna', '10:00', '11:00')
+  const ben = appt('Ben', '11:00', '11:30')
+  const result = plan(waiting([standup, anna, ben], anna, at('10:15')), at('11:20'), rules)
+  assert.equal(result.kind, 'shift')
+  assert.deepEqual(result.kind === 'shift' && result.moves.map(m => [m.id, m.to.start]), [['Ben', at('11:20')]])
+})
+
+test('an earlier client whose slot ends before the wearer is free does not block the chair', () => {
+  const zoe = appt('Zoe', '09:30', '10:30')
+  const anna = appt('Anna', '10:00', '11:00')
+  const ben = appt('Ben', '11:00', '11:30')
+  const result = plan(waiting([zoe, anna, ben], anna, at('10:15')), at('11:20'), rules)
+  assert.equal(result.kind, 'shift')
+})
+
+test('a fixed block still running when the wearer is free still refuses', () => {
+  const standup = appt('Standup', '09:30', '11:30', false)
+  const anna = appt('Anna', '10:00', '11:00')
+  const ben = appt('Ben', '11:00', '11:30')
+  const result = plan(waiting([standup, anna, ben], anna, at('10:15')), at('11:20'), rules)
+  assert.equal(result.kind, 'refused')
 })

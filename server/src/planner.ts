@@ -66,6 +66,9 @@ export function plan(upcoming: Appointment[], ready: number, rules: DayRules): P
   let cursor = ready
 
   for (const [index, appointment] of sorted.entries()) {
+    // A fixed block that is over before the wearer is even free is in nobody's way. One that ends
+    // later either sits under a move already placed or blocks the next one, so it still refuses.
+    if (!appointment.movable && appointment.end <= ready) continue
     if (appointment.start >= cursor) {
       return { kind: 'shift', readyAt: ready, moves, spared: sorted.slice(index).map(a => a.id) }
     }
