@@ -146,3 +146,14 @@ test('a sandbox pairing code never equals the real salon code', () => {
   const boxes = new Sandboxes({ token: 't', bot: 'B', site: 'https://s', now: () => NOW, reservedCode: '123456' })
   for (let i = 0; i < 50; i++) assert.notEqual(boxes.open('studio')!.code, '123456')
 })
+
+test("two sandboxes opened within the same five minutes never produce the same plan id", async () => {
+  let now = NOW
+  const boxes = sandboxes(() => now)
+  const first = boxes.open('studio')!
+  now += MIN
+  const second = boxes.open('studio')!
+  const a = await first.mora.preview(NOW, { late: 25 })
+  const b = await second.mora.preview(now, { late: 25 })
+  assert.notEqual(a.planId, b.planId)
+})

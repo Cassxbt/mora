@@ -262,7 +262,9 @@ function samsOffset(now: number): number {
 // Dan comes after a gap, so a 25-minute delay reaches three people and spares him.
 function seedDay(calendar: MemoryCalendar, journal: Journal, now: number, guestToken: string): { id: string; start: number; end: number } {
   const base = now - (now % STEP)
-  const slot = (label: string, from: number, to: number) => calendar.add(label, base + from * MIN, base + to * MIN, true, label)
+  // Ids are salted per sandbox: two days seeded in the same five minutes must never share a plan id.
+  const salt = token(4)
+  const slot = (label: string, from: number, to: number) => calendar.add(`${label}-${salt}`, base + from * MIN, base + to * MIN, true, label)
   slot('Anna', -40, 10)
   slot('Ben', 10, 40)
   const guest = slot('Guest', 40, 70)
@@ -270,7 +272,7 @@ function seedDay(calendar: MemoryCalendar, journal: Journal, now: number, guestT
   slot('Dan', 130, 190)
   journal.enroll(guestToken, guest.id)
   for (const [label, chatId] of Object.entries(SIMULATED)) {
-    journal.enroll(`sim-${label}`, label)
+    journal.enroll(`sim-${label}`, `${label}-${salt}`)
     journal.bindClient(`sim-${label}`, chatId)
   }
   return { id: guest.id, start: guest.start, end: guest.end }
