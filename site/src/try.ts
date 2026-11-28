@@ -116,6 +116,12 @@ function fail(error: unknown): void {
 }
 
 async function open(profile: string): Promise<void> {
+  // A new day ends everything belonging to the old one: a pending send never lands in the new day.
+  disarm()
+  stopPolling()
+  request++
+  preview = null
+  render()
   const scenes = document.querySelectorAll<HTMLButtonElement>('[data-profile]')
   for (const button of scenes) button.disabled = true
   $('#scene-note').textContent = 'Opening a private demo day...'

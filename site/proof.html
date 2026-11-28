@@ -31,7 +31,7 @@
 <section class="dark proof-head">
   <p class="eyebrow">Proof</p>
   <h1>Don't take our word for it.</h1>
-  <p class="lede">Every row below is checked when you open this page. A failed check turns red; nothing here is a pasted number.</p>
+  <p class="lede">The checks below ask the live server when this page loads, and the evaluation is recomputed in your browser. A failed check turns red. The images further down are captures from earlier live runs.</p>
 </section>
 
 <section class="dark">
@@ -44,7 +44,7 @@
 <section class="paper" id="evaluation">
   <p class="eyebrow">02 / Recomputed in your browser</p>
   <h2>{{days}} labelled salon days.</h2>
-  <p class="note">The planner and the scoring from <code>eval/</code> are bundled into this page and run here, against labels the team wrote by hand: who must move and to when, who is spared, or why nothing can be sent. The baseline is what a stylist does by hand today: push everyone after the chair back by the delay and tell them all. Labels written by the builders can only show the planner does what they intended; the live runs and a real salon day are the outside checks.</p>
+  <p class="note">The planner and the scoring from <code>eval/</code> are bundled into this page and run here, against labels the team wrote by hand: who must move and to when, who is spared, or why nothing can be sent. The baseline is the simple rule: push everyone after the chair back by the delay and tell them all. Labels written by the builders can only show the planner does what they intended; the live runs and a real salon day are the outside checks.</p>
   <p id="verdict" class="verdict pass">{{correct}} of {{days}} match their label (computed at build; your browser recomputes it on load).</p>
   <table class="spec totals">
     <thead><tr><th></th><th class="num">Mora</th><th class="num dim">Push everyone back</th></tr></thead>
@@ -81,13 +81,13 @@
     <tr><th>A working salon</th><td>Rehearsed with people playing clients, not yet a stylist's real day.</td></tr>
     <tr><th>One salon</th><td>One server, one calendar, one fixed time zone offset.</td></tr>
   </table>
-  <p class="note">Privacy design and every data flow: <code>docs/PRIVACY.md</code> in the repository.</p>
+  <p class="note">Privacy design, the two app permissions and every data flow: <a href="/privacy">moralens.xyz/privacy</a>.</p>
 </section>
 </main>
 
 <footer class="foot">
   <span>Mora · built for Heads Up: Even Realities Hackathon, Nov 2026 · MIT</span>
-  <span>commit <code>{{revision}}</code></span>
+  <span>commit <code>{{revision}}</code> · <a href="/privacy">privacy</a></span>
 </footer>
 <script type="module" src="assets/proof.js"></script>
 </body>

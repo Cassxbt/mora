@@ -1,5 +1,5 @@
 // The proof page checks the live server and recomputes the evaluation in this browser.
-// Every row turns red when its check fails; nothing here is a pasted number.
+// A row turns red when its check fails; the evidence images further down are captures, not checks.
 import { rows, totals } from './proof-data.ts'
 import { checkHtml, daysHtml, totalsHtml } from './render.ts'
 
@@ -10,6 +10,8 @@ type Health = {
   checkedAt: number
   calendar: Check
   telegram: Check
+  demoBot?: Check | null
+  sandboxes?: number | null
   voice: boolean
   recovery: { at: number; ok: boolean } | null
   clients?: { selfBooking: number | null; clientPick: number | null }
@@ -33,6 +35,11 @@ async function live(): Promise<void> {
       checkHtml('Mora server is up', res.ok, `running since ${ago(h.startedAt, h.checkedAt)} · commit <code>${h.revision.slice(0, 7)}</code>`),
       checkHtml('Google Calendar answers', h.calendar.ok, `read the stylist's calendar in ${h.calendar.ms} ms`),
       checkHtml('Telegram bot answers', h.telegram.ok, `the bot's token was accepted (getMe) in ${h.telegram.ms} ms`),
+      checkHtml(
+        'Judge demo bot answers',
+        h.demoBot ? h.demoBot.ok : 'off',
+        h.demoBot ? `@MoraDemoBot accepted (getMe) in ${h.demoBot.ms} ms · ${h.sandboxes ?? 0} demo days open now` : 'judge demo days are off on this server',
+      ),
       checkHtml('Recovery loop is running', recoveryFresh, h.recovery ? `last pass ${ago(h.recovery.at, h.checkedAt)}` : 'not run yet'),
       checkHtml('Voice key configured', h.voice || 'off', h.voice ? 'an OpenAI key is loaded; this does not test a transcription' : 'voice is optional and off: swipes and presets only'),
       checkHtml('A client booked themselves', h.clients?.selfBooking ? true : 'off', h.clients?.selfBooking ? `last ${ago(h.clients.selfBooking, h.checkedAt)}, on this server` : 'none on this server yet'),

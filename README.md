@@ -6,7 +6,7 @@
 
 [![CI](https://github.com/Cassxbt/mora/actions/workflows/ci.yml/badge.svg)](https://github.com/Cassxbt/mora/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Tests](https://img.shields.io/badge/tests-131%20passing-10b981)
+![Tests](https://img.shields.io/badge/tests-143%20passing-10b981)
 ![Even G2](https://img.shields.io/badge/Even%20G2-Even%20Hub%20SDK%200.0.16-111111)
 ![Sponsors](https://img.shields.io/badge/Google%20Calendar%20·%20Telegram-live-26A5E4)
 [![Live](https://img.shields.io/badge/live-moralens.xyz-0c0e0d)](https://moralens.xyz)
@@ -93,7 +93,7 @@ The [proof page](https://moralens.xyz/proof) shows the same checks, turns a row 
 
 ```bash
 npm ci && npm ci --prefix glasses
-npm run typecheck && npm test && npm run eval   # 111 server + 20 glasses tests · 32/32 labelled days
+npm run typecheck && npm test && npm run eval   # 118 server + 25 glasses tests · 32/32 labelled days
 ```
 
 ## Five gates between a tap and a phone
@@ -122,7 +122,7 @@ A person hears about a new time only if the change passes every gate. Each is en
 | Hosted end to end | On the hosted server: a client booked themselves on Telegram; a second booking was refused; a delay reached three clients and spared one; one confirmed, one picked a new time (the freed slot was then offered to the next), one found no time and the lens said "follow up"; `/stop` and Start; a delay past closing refused | [chair question](docs/evidence/lens-0-chair-question.png) |
 | Voice | "twenty five minutes" became *free at 18:50 · move 2 · spare 1*. Speech only sets the preview; a tap still sends | [listening](docs/evidence/lens-7-listening.png) · [heard](docs/evidence/lens-8-heard.png) |
 
-Against "push everyone back", what people do by hand today, on 32 hand-labelled days: **0 people messaged needlessly (vs 16), 0 pushed past closing (vs 3), 0 moved onto a fixed block (vs 2)**. The team wrote the labels, so this shows the planner does what we intended; the live runs are the outside check. [`eval/RESULTS.md`](eval/RESULTS.md)
+Against the simple rule "push everyone after the delay back and tell them all", on 32 hand-labelled days: **0 people messaged needlessly (vs 16), 0 pushed past closing (vs 3), 0 moved onto a fixed block (vs 2)**. The team wrote the labels, so this shows the planner does what we intended; the live runs are the outside check. [`eval/RESULTS.md`](eval/RESULTS.md)
 
 ## How Mora uses Even G2, Google Calendar and Telegram
 
@@ -190,14 +190,14 @@ flowchart LR
 | Users | Rehearsed with people playing clients. **Not yet a working professional's real day** |
 | Scope | One calendar per server, one fixed time-zone offset |
 
-Privacy design, data stored and data flows: [`docs/PRIVACY.md`](docs/PRIVACY.md). Who it is for, what we do not know yet, a pricing hypothesis and what Mora will never do: [`docs/BUSINESS.md`](docs/BUSINESS.md).
+Privacy design, the two app permissions, data stored and data flows: [`docs/PRIVACY.md`](docs/PRIVACY.md), also served at [moralens.xyz/privacy](https://moralens.xyz/privacy). Who it is for, what we do not know yet, a pricing hypothesis and what Mora will never do: [`docs/BUSINESS.md`](docs/BUSINESS.md).
 
 ## Run it locally
 
 ```bash
 npm ci && npm ci --prefix glasses
 npm run typecheck     # server, glasses and site, strict TypeScript
-npm test              # 111 server + 20 glasses tests, no network needed
+npm test              # 118 server + 25 glasses tests, no network needed
 npm run eval          # 32 labelled days vs "push everyone back"
 ```
 
@@ -213,8 +213,8 @@ MORA_API=https://your.server npm run pack --prefix glasses   # the Even Hub pack
 
 ```
 server/src   planner · executor · journal · front desk · sandboxes · Google · Telegram · voice · HTTP
-server/test  111 tests: planner invariants, fault injection, client flows, sandboxes, voice, HTTP
-glasses/     Even Hub app, its package script, and 20 tests that drive the real bundle on a virtual clock
+server/test  118 tests: planner invariants, fault injection, client flows, sandboxes, voice, HTTP
+glasses/     Even Hub app, its package script, and 25 tests that drive the real bundle on a virtual clock
 eval/        32 labelled days and the scoring shared with the site
 site/        judge site, /try and /proof, built from the same code
 deploy/      Lightsail: Caddy, systemd, deploy script
