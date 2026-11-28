@@ -49,7 +49,9 @@ img { display: block; max-width: 100%; height: auto; }
 .bar nav a { color: var(--dim); text-decoration: none; transition: color .2s var(--ease); }
 .bar nav a:hover { color: var(--text); }
 
-section { padding: clamp(88px, 14vw, 180px) var(--gutter); scroll-margin-top: 64px; }
+section { padding: clamp(64px, 8vw, 112px) var(--gutter); scroll-margin-top: 64px; }
+/* Two sections of the same tone read as one surface: the second needs no second band of air. */
+.dark + .dark, .paper + .paper { padding-top: clamp(8px, 2vw, 24px); }
 .dark { background: var(--void); }
 .paper { background: var(--paper); color: var(--ink); color-scheme: light; }
 .paper .eyebrow, .paper .note, .paper dd, .paper .footnotes { color: var(--paper-dim); }
@@ -98,7 +100,9 @@ h3 { font-size: 13px; font-weight: 500; letter-spacing: .02em; color: var(--dim)
   white-space: pre-wrap;
 }
 
-.hero { min-height: calc(100svh - 64px); display: grid; align-items: center; padding-top: 72px; padding-bottom: 72px; }
+.hero { min-height: min(calc(100svh - 64px), 700px); display: grid; align-items: center; padding-top: 56px; padding-bottom: 56px; }
+.trust { margin: 28px 0 0; font: 12px/1.6 "Geist Mono", monospace; letter-spacing: .04em; color: var(--dim); }
+.problem .grid, .client .grid { align-items: start; }
 .hero-lens { margin: 0; position: relative; padding: 0 2%; }
 .hero-lens .lens { box-shadow: 0 0 120px rgba(57, 255, 122, .06); }
 .hero-lens figcaption { margin-top: 18px; font: 12px "Geist Mono", monospace; letter-spacing: .06em; color: var(--dim); text-transform: uppercase; }
@@ -148,7 +152,8 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border: 0; bord
 .phone .refused { background: none; border: 1px solid var(--fail); color: var(--text); animation: none; }
 @keyframes arrive { from { opacity: 0; transform: translateY(6px); } }
 
-.ledger h2 { margin-bottom: 64px; }
+.ledger h2 { margin-bottom: 16px; }
+.ledger .note { margin: 0 0 48px; }
 .figures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 0; border-top: 1px solid var(--paper-line); }
 .figures div { padding: 32px 28px 0 0; border-right: 1px solid var(--paper-line); margin-right: 28px; }
 .figures div:last-child { border-right: 0; }
@@ -168,7 +173,9 @@ figcaption { margin-top: 10px; font-size: 13px; color: var(--dim); }
 .gate-list .n { display: block; font: 800 40px/1 Doto, monospace; color: var(--phosphor); margin-bottom: 18px; }
 .gate-list b { font-weight: 500; font-size: 19px; }
 .gate-list p { color: var(--dim); font-size: 15px; margin: 10px 0 0; }
-.refusals { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 80px; }
+.refusals { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 56px; }
+/* Lens captures use only their top lines; trimming the empty lower third keeps the frame about the text. */
+.evidence-pair img[src*="lens-"], .refusals img { width: 100%; max-width: 520px; aspect-ratio: 3 / 1; object-fit: cover; object-position: top; }
 
 .spec { width: 100%; border-collapse: collapse; margin-top: 48px; font-size: 16px; }
 .spec th, .spec td { text-align: left; vertical-align: top; padding: 20px 24px 20px 0; border-top: 1px solid var(--paper-line); font-weight: 400; }

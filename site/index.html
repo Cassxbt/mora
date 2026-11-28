@@ -37,12 +37,13 @@
     <div class="copy">
       <p class="eyebrow">Mora · for Even G2</p>
       <h1>Forty minutes in, and running&nbsp;over.</h1>
-      <p class="lede">The interview is going well and three candidates are waiting. Say "twenty minutes". Mora moves only the people the delay reaches, asks each of them on Telegram, and leaves one thing on the lens: who still needs you.</p>
+      <p class="lede">The interview is going well and three candidates are waiting. Say "twenty minutes" and look back at the person in front of you. Mora moves only the bookings the delay reaches, asks each person on Telegram, and leaves one thing on your lens: who still needs you.</p>
       <div class="actions">
         <a class="button" href="/try">Try it on your phone</a>
         <a class="link" href="#live">See it run</a>
         <a class="link" href="/proof">Check the proof</a>
       </div>
+      <p class="trust">Submitted to the Even Hub store · {{tests}} automated tests · {{correct}}/{{days}} labelled days · live Google Calendar and Telegram</p>
     </div>
     <figure class="hero-lens">
       <div class="lens" role="img" aria-label="{{heroAria}}"><pre id="hero-lens">{{heroLens}}</pre></div>
@@ -55,14 +56,14 @@
   <div class="grid">
     <div class="copy">
       <p class="eyebrow">01 / The problem</p>
-      <h2>Running late arrives when you can least deal with it.</h2>
+      <h2>Your day breaks at the one moment you can't fix it.</h2>
     </div>
     <div class="body">
-      <p>The meeting in front of you runs over, and every booking after it is now wrong. Fixing it means looking away from the person you are with and rebooking people one message at a time.</p>
+      <p>The meeting in front of you runs over, and every booking after it is now wrong. Fixing it today means looking away from the person you are with, opening the calendar and rebooking people one message at a time.</p>
       <ul class="points">
-        <li><b>The delay doesn't reach everyone.</b> A gap later in the day absorbs it. Messaging the whole afternoon worries people whose time never changes.</li>
-        <li><b>You can't look at your phone.</b> In an interview it is rude. With your hands in a client's hair it is impossible. On a call you are the one talking.</li>
-        <li><b>One engine, three days.</b> Recruiters, stylists and founders on back-to-back calls get the same planner and the same safety gates; only the words change.</li>
+        <li><b>The delay doesn't reach everyone.</b> A gap later in the day absorbs it. Telling the whole afternoon worries people whose time never changes.</li>
+        <li><b>You can't reach for your phone.</b> In an interview it reads as rude. With your hands in someone's hair it is impossible. On a call, you are the one talking.</li>
+        <li><b>One engine, three kinds of day.</b> Recruiters on interview days, stylists with their hands full, founders on back-to-back calls: the same planner and the same safety gates. Only the words change.</li>
       </ul>
     </div>
   </div>
@@ -70,9 +71,9 @@
 
 <section class="live dark" id="live" data-reveal>
   <div class="head">
-    <p class="eyebrow">02 / Live</p>
+    <p class="eyebrow">02 / See it run</p>
     <h2>Drag the delay. Watch who it reaches.</h2>
-    <p class="note">This runs Mora's own planner, lens copy and client messages in your browser, on a sample day: the same modules the server imports. Answer as a client on the right: confirm, or ask for another time and pick one, then watch what reaches the lens.</p>
+    <p class="note">Mora's real planner, lens and messages, running in your browser on a sample interview day. Answer as a candidate on the right: confirm, or ask for another time and pick one, and watch what reaches the lens.</p>
   </div>
   <label class="slider">
     <span>Anna runs over by <output id="late-value">20</output> min</span>
@@ -96,10 +97,11 @@
 
 <section class="ledger paper" data-reveal>
   <p class="eyebrow">03 / Measured</p>
-  <h2>Against "push everyone back".</h2>
+  <h2>Only the people who need to know.</h2>
+  <p class="note">Against the simple rule most people fall back on: push everyone after the delay back, and tell them all.</p>
   <dl class="figures">
-    <div><dt>{{needless0}}</dt><dd>clients messaged though the delay never reached them. Pushing everyone back: {{needless1}}.<sup>1</sup></dd></div>
-    <div><dt>{{pastClosing0}}</dt><dd>clients pushed past closing time. Pushing everyone back: {{pastClosing1}}.<sup>1</sup></dd></div>
+    <div><dt>{{needless0}}</dt><dd>people messaged though the delay never reached them. Pushing everyone back: {{needless1}}.<sup>1</sup></dd></div>
+    <div><dt>{{pastClosing0}}</dt><dd>bookings pushed past closing time. Pushing everyone back: {{pastClosing1}}.<sup>1</sup></dd></div>
     <div><dt>{{correct}}/{{days}}</dt><dd>hand-labelled salon days where Mora's plan matches the label.<sup>1</sup></dd></div>
     <div><dt>{{tests}}</dt><dd>automated tests, including crashes, lost replies and a walk-in booked mid-change.<sup>2</sup></dd></div>
   </dl>
@@ -113,8 +115,8 @@
   <div class="grid">
     <div class="copy">
       <p class="eyebrow">04 / Their side</p>
-      <h2>"Need another time" doesn't dead-end.</h2>
-      <p>Each person answers in one tap. A decline offers three real free times from the calendar; they pick one and the booking moves through the same guarded write. The lens only learns the outcome.</p>
+      <h2>Everyone who moves gets a say.</h2>
+      <p>Each person answers in one tap. "Need another time" offers real free times from the calendar; they pick one, and the booking moves through the same guarded write as yours. Your lens only shows the outcome.</p>
     </div>
     <div class="evidence-pair">
       <figure><img src="evidence/telegram-client.png" alt="Telegram: Sam is running about 20 min late. Your 15:40 appointment is now 16:00 to 16:30. Confirmed. Booked: Today 18:15 to 18:45." loading="lazy"><figcaption>Live run, real Telegram.</figcaption></figure>
@@ -125,7 +127,7 @@
 
 <section class="gates dark" id="gates" data-reveal>
   <p class="eyebrow">05 / How it's safe</p>
-  <h2>Five gates between a tap and anyone's phone.</h2>
+  <h2>Nothing reaches a phone until five gates agree.</h2>
   <ol class="gate-list">
     <li><span class="n">1</span><b>Reach</b><p>Only bookings the delay actually reaches move. Service lengths are kept. Closing time and fixed blocks refuse the plan.</p></li>
     <li><span class="n">2</span><b>Read</b><p>The lens names who moves. A tap starts a three-second countdown that a second tap, the menu or leaving cancels. When it is unclear who you are with, the first tap only confirms that.</p></li>
@@ -141,17 +143,17 @@
 
 <section class="sponsors paper" data-reveal>
   <p class="eyebrow">06 / Built on</p>
-  <h2>Take one away and Mora stops.</h2>
+  <h2>Take any one away and Mora stops.</h2>
   <table class="spec">
-    <tr><th>Even G2 + Even Hub SDK</th><td>The hands-free moment: glance, say or swipe, tap. Lens, temple input, hold-to-talk on the glasses' microphones, contextual menu.</td></tr>
-    <tr><th>Google Calendar API</th><td>The source of truth. Mora keeps no schedule of its own; it reads, writes conditionally and silently, and verifies every write.</td></tr>
-    <tr><th>Telegram Bot API</th><td>The other people's side: notices, one-tap replies, picking a new time, booking from a QR code, <code>/stop</code>.</td></tr>
+    <tr><th>Even G2 + Even Hub SDK</th><td>The hands-free moment: glance, speak or swipe, tap. The lens, temple input, hold-to-talk on the glasses' microphones and the contextual menu.</td></tr>
+    <tr><th>Google Calendar API</th><td>The source of truth. Mora keeps no schedule of its own: it reads the day, writes conditionally and silently, and verifies every write.</td></tr>
+    <tr><th>Telegram Bot API</th><td>Everyone else's side: the new time, one-tap replies, picking another time, booking from a QR code, and <code>/stop</code>.</td></tr>
   </table>
 </section>
 
 <section class="try dark" id="try" data-reveal>
   <p class="eyebrow">07 / Try it</p>
-  <h2>Three ways in.</h2>
+  <h2>See it from both sides.</h2>
   <div class="ways">
     <article>
       <h3>Be the one waiting</h3>
@@ -167,7 +169,7 @@ node node_modules/@evenrealities/evenhub-simulator/bin/index.js \
     </article>
     <article>
       <h3>Check the claims</h3>
-      <p>Live provider checks and the evaluation, recomputed in your browser.</p>
+      <p>Live checks against the running server, and the evaluation recomputed in your browser.</p>
       <a class="button" href="/proof">Open the proof</a>
     </article>
   </div>

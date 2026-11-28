@@ -6,7 +6,7 @@
 
 [![CI](https://github.com/Cassxbt/mora/actions/workflows/ci.yml/badge.svg)](https://github.com/Cassxbt/mora/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Tests](https://img.shields.io/badge/tests-143%20passing-10b981)
+![Tests](https://img.shields.io/badge/tests-145%20passing-10b981)
 ![Even G2](https://img.shields.io/badge/Even%20G2-Even%20Hub%20SDK%200.0.16-111111)
 ![Sponsors](https://img.shields.io/badge/Google%20Calendar%20·%20Telegram-live-26A5E4)
 [![Live](https://img.shields.io/badge/live-moralens.xyz-0c0e0d)](https://moralens.xyz)
@@ -42,18 +42,18 @@ Video: link added at submission. Until then, every frame below is a capture from
 
 ## Contents
 
-[The problem I set out to solve](#the-problem-i-set-out-to-solve) · [One engine, three days](#one-engine-three-days) · [What I built](#what-i-built) · [Verify it yourself in 90 seconds](#verify-it-yourself-in-90-seconds) · [Five gates](#five-gates-between-a-tap-and-a-phone) · [Success and refusal](#success-and-refusal-from-live-runs) · [How Mora uses Even G2, Google Calendar and Telegram](#how-mora-uses-even-g2-google-calendar-and-telegram) · [Architecture](#architecture) · [Engineering decisions](#engineering-decisions-and-the-hard-problems) · [What is real](#whats-real-vs-simplified--the-honesty-table) · [Run it locally](#run-it-locally)
+[The problem I set out to solve](#the-problem-i-set-out-to-solve) · [One engine, three kinds of day](#one-engine-three-kinds-of-day) · [What I built](#what-i-built) · [Verify it yourself in 90 seconds](#verify-it-yourself-in-90-seconds) · [Five gates](#five-gates-between-a-tap-and-a-phone) · [Success and refusal](#success-and-refusal-from-live-runs) · [How Mora uses Even G2, Google Calendar and Telegram](#how-mora-uses-even-g2-google-calendar-and-telegram) · [Architecture](#architecture) · [Engineering decisions](#engineering-decisions-and-the-hard-problems) · [What is real](#whats-real-vs-simplified--the-honesty-table) · [Run it locally](#run-it-locally)
 
 ## The problem I set out to solve
 
-Running late turns into a string of messages, and it arrives at the moment you can least send them. Two things make it worse than it sounds, and they compound:
+Your day breaks at the one moment you can't fix it: the meeting in front of you runs over, and every booking after it is now wrong. Fixing it today means looking away from the person you are with and rebooking people one message at a time. Two things make it worse than it sounds, and they compound:
 
 - **The delay doesn't reach everyone.** A gap later in the day absorbs it. Messaging the whole afternoon worries people whose time never changes, and pushing everyone back can push someone past closing or into a meeting that cannot move.
-- **You can't look at your phone.** In an interview it is rude. With your hands in a client's hair it is impossible. On a call you are the one talking.
+- **You can't reach for your phone.** In an interview it reads as rude. With your hands in someone's hair it is impossible. On a call, you are the one talking.
 
 Most calendar apps on glasses answer one question: *what's next?* Mora answers the harder one: **who does my delay actually reach, and has each of them agreed to the new time?**
 
-## One engine, three days
+## One engine, three kinds of day
 
 The planner, the gates and the messages are the same in every profile. `MORA_PROFILE` changes only the words.
 
@@ -93,7 +93,7 @@ The [proof page](https://moralens.xyz/proof) shows the same checks, turns a row 
 
 ```bash
 npm ci && npm ci --prefix glasses
-npm run typecheck && npm test && npm run eval   # 118 server + 25 glasses tests · 32/32 labelled days
+npm run typecheck && npm test && npm run eval   # 118 server + 27 glasses tests · 32/32 labelled days
 ```
 
 ## Five gates between a tap and a phone
@@ -128,9 +128,9 @@ Against the simple rule "push everyone after the delay back and tell them all", 
 
 | Remove | What breaks |
 |---|---|
-| **Even G2 + Even Hub SDK** | The hands-free moment, which is the product. Text containers on the 576×288 lens, temple tap, swipe and long-press, hold-to-talk on the G2 microphones (`audioControl`), the contextual menu ("Say how late", "Running 20 late", "With someone else"), and `shutDownPageContainer(1)` on double-tap. Shipped as an Even Hub package built by `npm run pack` ([`glasses/pack.mjs`](glasses/pack.mjs)). |
+| **Even G2 + Even Hub SDK** | The hands-free moment, which is the product. Text containers on the 576×288 lens, temple tap, swipe and long-press, hold-to-talk on the G2 microphones (`audioControl`), the contextual menu ("Say how late", "Running 20 late", "With someone else"), and `shutDownPageContainer(1)` on double-tap. Shipped as an Even Hub package built by `npm run pack` ([`glasses/pack.mjs`](glasses/pack.mjs)) and submitted to the Even Hub store. |
 | **Google Calendar API** | The source of truth. Mora keeps no schedule of its own: `events.list` to read, `events.patch` with `If-Match` and `sendUpdates=none` to move, read-back to verify, private `extendedProperties` to recognise its own bookings. |
-| **Telegram Bot API** | The other people's side: `sendMessage` with inline buttons bound to one booking and one change, `editMessageText` when they pick a time, deep-link Start for consent, self-booking, `/stop`. A decline becomes a new booking without the wearer touching a phone. |
+| **Telegram Bot API** | Everyone else's side: `sendMessage` with inline buttons bound to one booking and one change, `editMessageText` when they pick a time, deep-link Start for consent, self-booking, `/stop`. A decline becomes a new booking without the wearer touching a phone. |
 
 Voice is optional. With a key, OpenAI `whisper-1` transcribes only while the temple is held, or for 4 seconds after "Say how late". Silence is never sent. No AI reads or writes anyone's messages, and no model ever decides who moves.
 
@@ -185,7 +185,7 @@ flowchart LR
 | Telegram notices, replies, picking a new time, self-booking, `/stop` | **Real.** Live bot, exercised end to end on the hosted server on 25 Nov |
 | Judge sandbox at `/try` | **Real** Telegram and production planner, executor and journal. **Simplified:** the calendar is in memory, and Ben, Chloe and Dan are simulated clients who confirm on their own |
 | Voice | **Real.** OpenAI `whisper-1`, optional |
-| Glasses app | **Real** Even Hub app, verified in the official simulator 0.9.5. **Not yet run on physical G2 hardware**, so the store's locked-phone check is untested |
+| Glasses app | **Real** Even Hub app, verified in the official simulator 0.9.5 and submitted to the Even Hub store (version 1.0.3, in review since 28 Nov). **Not yet run on physical G2 hardware**, so the store's locked-phone check is untested |
 | Profiles | **Real.** The interview and calls profiles change wording only; the labelled evaluation and live runs used the studio profile |
 | Users | Rehearsed with people playing clients. **Not yet a working professional's real day** |
 | Scope | One calendar per server, one fixed time-zone offset |
@@ -197,7 +197,7 @@ Privacy design, the two app permissions, data stored and data flows: [`docs/PRIV
 ```bash
 npm ci && npm ci --prefix glasses
 npm run typecheck     # server, glasses and site, strict TypeScript
-npm test              # 118 server + 25 glasses tests, no network needed
+npm test              # 118 server + 27 glasses tests, no network needed
 npm run eval          # 32 labelled days vs "push everyone back"
 ```
 
@@ -214,11 +214,11 @@ MORA_API=https://your.server npm run pack --prefix glasses   # the Even Hub pack
 ```
 server/src   planner · executor · journal · front desk · sandboxes · Google · Telegram · voice · HTTP
 server/test  118 tests: planner invariants, fault injection, client flows, sandboxes, voice, HTTP
-glasses/     Even Hub app, its package script, and 25 tests that drive the real bundle on a virtual clock
+glasses/     Even Hub app, its package script, and 27 tests that drive the real bundle on a virtual clock
 eval/        32 labelled days and the scoring shared with the site
 site/        judge site, /try and /proof, built from the same code
 deploy/      Lightsail: Caddy, systemd, deploy script
-docs/        privacy design · captured evidence
+docs/        privacy · terms · business notes · captured evidence
 ```
 
 ## AI disclosure
