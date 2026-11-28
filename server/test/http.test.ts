@@ -94,3 +94,21 @@ test('pairing attempts are limited per visitor, so one guesser cannot lock out a
     assert.equal((await pair('123456', '203.0.113.51')).status, 200)
   })
 })
+
+test('a delay or free-at time out of any sane range is refused, never shown as NaN', async () => {
+  const seen: unknown[] = []
+  const mora = { status: () => ({ op: null, lens: 'READY', live: false }), preview: async (_now: number, options: unknown) => (seen.push(options), { lens: 'OK' }) } as unknown as Mora
+  const server = serve(salon(mora, access), 0, null, Date.now)
+  await new Promise(r => server.once('listening', r))
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+  const get = (query: string) => fetch(`${base}/preview?${query}`, { headers: { 'X-Mora-Key': access.deviceKey } })
+  try {
+    assert.equal((await get('late=999999999999999')).status, 400)
+    assert.equal((await get('late=721')).status, 400)
+    assert.equal((await get(`freeAt=${Date.now() + 4 * 86_400_000}`)).status, 400)
+    assert.equal((await get('late=25')).status, 200)
+    assert.equal(seen.length, 1)
+  } finally {
+    server.close()
+  }
+})

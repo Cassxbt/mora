@@ -49,6 +49,13 @@ test('more natural phrasings are understood', () => {
     ['free at 10 am', { freeAt: '10:00', exact: true }],
     ["I'll be free at four", { freeAt: '16:00', exact: false }],
     ["I should be done by 3:40", { freeAt: '15:40', exact: false }],
+    ['in twenty minutes', { late: 20 }],
+    ["I'll be free in 25 minutes", { late: 25 }],
+    ['15m', { late: 15 }],
+    ['3:30 pm', { freeAt: '15:30', exact: true }],
+    ['free at quarter to four', { freeAt: '15:45', exact: false }],
+    ['quarter to four', null],
+    ['half past four', null],
   ]
   for (const [said, heard] of cases) assert.deepEqual(parseDelay(said), heard, said)
 })

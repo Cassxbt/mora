@@ -264,3 +264,19 @@ test('an explicit "8 am" said at 08:00:20 previews 08:00, never 20:00', async ()
   assert.notEqual(preview, null)
   assert.ok(preview!.freeAt < at('08:10'))
 })
+
+test('a spoken time that has already passed is reported, never quietly turned into now', async () => {
+  const { mora } = salon()
+  assert.equal(await mora.previewHeard(at('15:30'), { freeAt: '14:00', exact: false }), null)
+  assert.equal(await mora.previewHeard(at('13:30'), { freeAt: '12:30', exact: false }), null)
+  assert.ok(await mora.previewHeard(at('15:30'), { freeAt: '16:00', exact: false }))
+})
+
+test('a spoken delay keeps the chair the wearer already confirmed', async () => {
+  const { mora } = salon()
+  const asked = await mora.previewHeard(at('11:07'), { late: 20 }, 'Anna')
+  assert.equal(asked!.confirmChair, true)
+  const kept = await mora.previewHeard(at('11:07'), { late: 20 }, 'Anna', true)
+  assert.equal(kept!.confirmChair, false)
+  assert.equal(kept!.canSend, true)
+})

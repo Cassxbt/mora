@@ -6,7 +6,7 @@ export type Heard = { late: number } | { freeAt: string; exact: boolean }
 
 const UNITS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen']
 const TENS: Record<string, number> = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 }
-const FILLER = new Set(['i', 'im', 'ill', 'be', 'will', 'should', 'probably', 'am', 'running', 'about', 'around', 'roughly', 'maybe', 'like', 'just', 'so', 'um', 'uh', 'and', 'late', 'behind', 'by', 'another', 'more', 'okay', 'ok', 'give', 'me', 'need'])
+const FILLER = new Set(['i', 'im', 'ill', 'be', 'will', 'should', 'probably', 'am', 'running', 'about', 'around', 'roughly', 'maybe', 'like', 'just', 'so', 'um', 'uh', 'and', 'late', 'behind', 'by', 'another', 'more', 'okay', 'ok', 'give', 'me', 'need', 'in', 'free', 'ready', 'done', 'finished'])
 const MAX_LATE_MIN = 180
 
 export function parseDelay(said: string): Heard | null {
@@ -24,13 +24,18 @@ export function parseDelay(said: string): Heard | null {
       .replace(/\btwo and a half hours?\b/g, '150 minutes')
       .replace(/\bhalf (?:an )?hour\b/g, '30 minutes')
       .replace(/\b(?:a )?quarter (?:of an )?hour\b/g, '15 minutes')
-      .replace(/\b(?:an|a) hour\b/g, '1 hour'),
+      .replace(/\b(?:an|a) hour\b/g, '1 hour')
+      .replace(/\b(\d+) ?m\b/g, '$1 minutes'),
   )
     .replace(/\bhalf past (\d{1,2})\b/g, '$1:30')
     .replace(/\bquarter past (\d{1,2})\b/g, '$1:15')
+    .replace(/\bquarter to (\d{1,2})\b/g, (_, h: string) => `${Number(h) === 1 ? 12 : Number(h) - 1}:45`)
     .replace(/\b(\d{1,2}) (30|15|45)\b(?= (?:am|pm)|\s*$)/g, '$1:$2')
 
-  const clock = text.match(/\b(?:(?:free|ready|done|finished|finish) )?(?:at|by) (\d{1,2})(?::(\d{2}))?(?: (am|pm))?\s*$/)
+  // "at 4", "by 3:40", or a bare time with am or pm ("3:30 pm"). A bare "4:30" stays ambiguous.
+  const clock =
+    text.match(/\b(?:(?:free|ready|done|finished|finish) )?(?:at|by) (\d{1,2})(?::(\d{2}))?(?: (am|pm))?\s*$/) ??
+    text.match(/(?:^|\s)(\d{1,2})(?::(\d{2}))? (am|pm)\s*$/)
   if (clock) {
     // Only filler may come before the time: "move Anna at 7" is not a delay.
     const before = text.slice(0, clock.index).split(/\s+/).filter(Boolean)

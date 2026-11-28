@@ -11,6 +11,9 @@ const PAIR_ATTEMPTS_PER_WINDOW = 5
 const MAX_BODY_BYTES = 16 * 1024
 // Twelve seconds of 16 kHz 16-bit mono speech.
 const MAX_AUDIO_BYTES = 12 * 16_000 * 2
+// A delay beyond half a day, or a free-at time beyond three days either way, is a typo or a probe.
+const MAX_LATE_MIN = 12 * 60
+const FREE_AT_RANGE_MS = 3 * 86_400_000
 // Twenty demo days per address per ten minutes: a panel of judges behind one venue's network
 // still gets a day each, and a script still cannot fill every seat.
 const SANDBOX_WINDOW_MS = 10 * 60_000
@@ -104,7 +107,11 @@ export function serve(
           if (!Number.isSafeInteger(value) || value <= 0) throw new BadRequest(name)
           return value
         }
-        return reply(res, 200, await mora.preview(now(), { freeAt: positive('freeAt'), late: positive('late'), chair: url.searchParams.get('chair') ?? undefined, sure: url.searchParams.get('sure') === '1' }))
+        const late = positive('late')
+        const freeAt = positive('freeAt')
+        if (late !== undefined && late > MAX_LATE_MIN) throw new BadRequest('late')
+        if (freeAt !== undefined && Math.abs(freeAt - now()) > FREE_AT_RANGE_MS) throw new BadRequest('freeAt')
+        return reply(res, 200, await mora.preview(now(), { freeAt, late, chair: url.searchParams.get('chair') ?? undefined, sure: url.searchParams.get('sure') === '1' }))
       }
       if (req.method === 'POST' && url.pathname === '/commit') {
         const body = (await readJson(req)) as { planId?: unknown; freeAt?: unknown; chair?: unknown; sure?: unknown } | null
@@ -128,7 +135,7 @@ export function serve(
         }
         const heard = parseDelay(said)
         if (!heard) return reply(res, 200, { heard: null })
-        const preview = await mora.previewHeard(now(), heard, url.searchParams.get('chair') ?? undefined)
+        const preview = await mora.previewHeard(now(), heard, url.searchParams.get('chair') ?? undefined, url.searchParams.get('sure') === '1')
         if (!preview) return reply(res, 200, { heard, note: `${'freeAt' in heard ? heard.freeAt : ''} has already passed.` })
         return reply(res, 200, { heard, preview })
       }

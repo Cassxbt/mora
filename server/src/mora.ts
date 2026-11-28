@@ -65,13 +65,15 @@ export class Mora {
 
   // Speech only ever picks the time; the wearer still sees the preview and taps to send.
   // Null when the wearer named an exact time that has already passed: that is asked again, not guessed.
-  async previewHeard(now: number, heard: Heard, chair?: string): Promise<Preview | null> {
-    if ('late' in heard) return this.preview(now, { late: heard.late, chair })
+  // `sure`: the wearer already confirmed who they are with; speaking a time must not ask again.
+  async previewHeard(now: number, heard: Heard, chair?: string, sure = false): Promise<Preview | null> {
+    if ('late' in heard) return this.preview(now, { late: heard.late, chair, sure })
     const said = atClock(this.#midnight(now), heard.freeAt)
-    if (said + 60_000 <= now && heard.exact) return null
     // A bare "free at 8" said at 3 pm means 8 tonight, not this morning. An exact time never moves.
     const freeAt = !heard.exact && said < now && said - this.#midnight(now) < 12 * 3_600_000 ? said + 12 * 3_600_000 : said
-    return this.preview(now, { freeAt, chair })
+    // A time that has passed is said back to the wearer, never quietly turned into "now".
+    if (freeAt + 60_000 <= now) return null
+    return this.preview(now, { freeAt, chair, sure })
   }
 
   // The tap carries the plan id it approved. If the day changed since that preview,
