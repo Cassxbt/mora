@@ -116,6 +116,7 @@ function hint(note: string): void {
 }
 
 const BUSY = 'One moment...'
+const PAIR_HINT = 'Enter the pairing code\non your phone first'
 
 async function api<T>(path: string, timeoutMs: number, body?: unknown): Promise<T> {
   const binary = body instanceof Uint8Array
@@ -215,7 +216,8 @@ async function send(plan: Preview): Promise<void> {
     if ('stale' in result) {
       preview = result.stale
       target = result.stale.freeAt
-      show('preview', `Day changed. Check again:\n${result.stale.lens}`)
+      show('preview', result.stale.lens)
+      hint('Day changed.\nCheck the new plan.')
       return
     }
     // Who the wearer is with is settled for this change only; the next delay asks afresh.
@@ -223,15 +225,20 @@ async function send(plan: Preview): Promise<void> {
     await showStatus()
   } catch (error) {
     showFailure(error, 'commit')
-    setTimeout(() => void confirmOutcome(plan), 2000)
+    const ticket = request
+    setTimeout(() => void confirmOutcome(plan, ticket), 2000)
   }
 }
 
 // After a lost reply, only this plan's own record may speak for it; an older change never does.
 // Retrying is safe: the server replays the same plan rather than applying it twice.
-async function confirmOutcome(plan: Preview): Promise<void> {
+// Once the wearer has moved on (a tap to plan again), this check has nothing left to say.
+async function confirmOutcome(plan: Preview, ticket: number): Promise<void> {
+  const current = () => ticket === request && screen === 'error'
+  if (!current()) return
   try {
     const status = await api<Status>('/status', TIMEOUT_MS.read)
+    if (!current()) return
     if (status.op?.planId === plan.planId) return showStatus()
     show('error', 'Mora has no record of this change.\n\nTap to plan again')
   } catch (error) {
@@ -277,7 +284,7 @@ async function listen(windowMs = LISTEN_MAX_MS): Promise<void> {
   } catch {
     clearTimeout(listening?.timer)
     listening = null
-    show(preview ? 'preview' : 'error', `Microphone unavailable.\nSwipe to set the time.${preview ? `\n\n${preview.lens}` : ''}`)
+    notice('Microphone unavailable.\nSwipe to set the time.')
   }
 }
 
@@ -308,26 +315,33 @@ async function hear(): Promise<void> {
   const ticket = ++request
   show('hearing', 'Got it...')
   try {
-    const query = preview?.chair ? `?chair=${encodeURIComponent(preview.chair)}` : ''
-    const result = await api<HearResult>(`/hear${query}`, TIMEOUT_MS.hear, audio)
+    const query = new URLSearchParams()
+    if (preview?.chair) query.set('chair', preview.chair)
+    if (chairSure) query.set('sure', '1')
+    const result = await api<HearResult>(`/hear?${query}`, TIMEOUT_MS.hear, audio)
     if (ticket !== request) return
-    if (!result.preview) {
-      const fallback = preview ? `\n\n${preview.lens}` : ''
-      return show(preview ? 'preview' : 'error', `${result.note ?? "Didn't catch that."}\nSay "twenty minutes".${fallback}`)
-    }
+    if (!result.preview) return notice(`${result.note ?? "Didn't catch that."}\nSay "twenty minutes".`)
     preview = result.preview
     target = result.preview.freeAt
     show('preview', result.preview.lens)
   } catch (error) {
     if (ticket !== request) return
     if (error instanceof Unpaired || !preview) return showFailure(error, 'read')
-    show('preview', `Voice is unavailable.\nSwipe to set the time.\n\n${preview.lens}`)
+    notice('Voice is unavailable.\nSwipe to set the time.')
   }
+}
+
+// Something the wearer should read without losing the plan: shown over it for a moment, so a
+// full preview never grows past the ten lines the lens can hold.
+function notice(text: string): void {
+  if (!preview) return show('error', text)
+  show('preview', preview.lens)
+  hint(text)
 }
 
 function switchChair(): void {
   if (screen !== 'preview' || !preview) return hint('Plan a delay first')
-  if (preview.chairOptions.length < 2) return show('preview', `Only one person could be with you.\n\n${preview.lens}`)
+  if (preview.chairOptions.length < 2) return hint('Only one person\ncould be with you.')
   const next = preview.chairOptions[(preview.chairOptions.indexOf(preview.chair ?? '') + 1) % preview.chairOptions.length]
   chairSure = true
   void showPreview({ chair: next, freeAt: target ?? undefined })
@@ -350,7 +364,10 @@ bridge.onEvenHubEvent(event => {
     listening?.chunks.push(event.audioEvent.audioPcm)
     return
   }
+  // Until the phone has paired, every gesture points back to the pairing step and the mic stays shut.
+  const unpaired = !pairForm.hidden
   if (event.menuItemClickEvent) {
+    if (unpaired) return hint(PAIR_HINT)
     // A send in flight owns the lens until its result is shown.
     if (screen === 'sending') return
     if (countdown) disarm()
@@ -374,6 +391,11 @@ bridge.onEvenHubEvent(event => {
   if (type === OsEventTypeList.DOUBLE_CLICK_EVENT) return void bridge.shutDownPageContainer(1)
   if (exiting) return stopPolling()
   if (menuOpened || type === OsEventTypeList.FOREGROUND_EXIT_EVENT) return
+  if (unpaired) {
+    const gesture =
+      type === OsEventTypeList.LONG_PRESS_EVENT || type === OsEventTypeList.SCROLL_TOP_EVENT || type === OsEventTypeList.SCROLL_BOTTOM_EVENT || isTap(event)
+    return gesture ? hint(PAIR_HINT) : undefined
+  }
   if (type === OsEventTypeList.LONG_PRESS_EVENT) {
     if (screen === 'sending' || screen === 'hearing') return hint(BUSY)
     // A deliberate hold means the wearer wants to change the time: a pending send stops first.
@@ -386,6 +408,12 @@ bridge.onEvenHubEvent(event => {
   if (!isTap(event)) return
   // Stopping a send is always allowed, however soon after arming: cancelling is the safe direction.
   if (screen === 'countdown') return disarm()
+  // A notice is covering the screen: the tap shows what is underneath, and never acts on it unseen.
+  if (lastLens !== base) {
+    clearTimeout(hintTimer)
+    shownAt = Date.now()
+    return render(base)
+  }
   if (Date.now() - shownAt < MIN_READ_MS) return
 
   if (listening) return void hear()

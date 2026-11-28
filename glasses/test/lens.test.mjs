@@ -133,7 +133,8 @@ test('a tap while listening finishes listening and can never arm a send', async 
   await glasses.send(events.tap())
   await glasses.advance(5000)
   assert.equal(glasses.commits().length, 0)
-  assert.match(glasses.shown(), /Voice is unavailable\.\nSwipe to set the time\./)
+  assert.ok(glasses.lens.some(screen => /Voice is unavailable\.\nSwipe to set the time\./.test(screen)), 'the wearer is told')
+  assert.equal(glasses.shown(), 'PREVIEW', 'and the plan comes back')
   glasses.shutdown()
 })
 
@@ -270,5 +271,92 @@ test('coming back to the page or back online re-reads the day', async () => {
   await glasses.online()
   await glasses.advance(200)
   assert.equal(reads(), before + 2)
+  glasses.shutdown()
+})
+
+test('an unpaired device answers every gesture with the pairing step, and never opens the mic', async () => {
+  const glasses = await boot({ route: () => ({ status: 401, json: {} }) })
+  await glasses.advance(5000)
+  assert.equal(glasses.page['#pair'].hidden, false)
+  await glasses.send(events.tap())
+  assert.match(glasses.shown(), /pairing code/)
+  await glasses.send(events.hold())
+  assert.deepEqual(glasses.mic, [], 'no microphone before pairing')
+  await glasses.send(events.release())
+  glasses.shutdown()
+})
+
+const TEN = 'FREE AT 10:35   With Anna\nMove 6 - spare 0\n\n1\n2\n3\n4\n5\n6\nTap to send   Scroll to adjust'
+const lines = text => text.split('\n').length
+
+test('notices never push a full preview past ten lines', async () => {
+  const one = PREVIEW({ chairOptions: ['anna'], lens: TEN })
+  const glasses = await boot({
+    route: server({
+      '/preview': () => ({ json: one }),
+      '/hear': () => ({ status: 503, json: {} }),
+      '/commit': () => ({ json: { stale: PREVIEW({ lens: TEN }) } }),
+    }),
+  })
+  await glasses.advance(800)
+  await glasses.send(events.menu(4))
+  assert.ok(lines(glasses.shown()) <= 10, glasses.shown())
+  await glasses.advance(2000)
+  await glasses.send(events.hold())
+  await glasses.send(events.audio(Array(SPEECH).fill(1)))
+  await glasses.send(events.release())
+  await glasses.advance(300)
+  assert.ok(lines(glasses.shown()) <= 10, glasses.shown())
+  await glasses.advance(2000)
+  await glasses.send(events.tap())
+  await glasses.advance(3500)
+  assert.ok(glasses.lens.every(screen => lines(screen) <= 10), 'every screen fits')
+  glasses.shutdown()
+})
+
+test('after a lost reply, a fresh plan the wearer asked for is never overwritten by the old check', async () => {
+  let commits = 0
+  const glasses = await boot({
+    route: server({
+      '/commit': () => (commits++, { status: 502, json: {} }),
+      '/status': () => ({ json: { lens: 'STATUS', live: false, op: null } }),
+      '/preview': () => ({ json: PREVIEW({ lens: commits ? 'FRESH' : 'PREVIEW' }) }),
+    }),
+  })
+  await glasses.advance(800)
+  await glasses.send(events.tap())
+  await glasses.advance(3200)
+  assert.match(glasses.shown(), /Cannot reach Mora/)
+  await glasses.advance(800)
+  await glasses.send(events.tap())
+  await glasses.advance(5000)
+  assert.equal(glasses.shown(), 'FRESH')
+  glasses.shutdown()
+})
+
+test('speaking a time keeps the chair the wearer confirmed', async () => {
+  const preview = path => (path.includes('sure=1') ? { json: PREVIEW({ lens: 'CONFIRMED' }) } : { json: PREVIEW({ canSend: false, confirmChair: true, lens: 'ANNA?' }) })
+  const glasses = await boot({ route: server({ '/preview': (_b, path) => preview(path), '/hear': () => ({ json: { heard: { late: 20 }, preview: PREVIEW({ lens: 'HEARD' }) } }) }) })
+  await glasses.advance(800)
+  await glasses.send(events.tap())
+  await glasses.advance(800)
+  await glasses.send(events.hold())
+  await glasses.send(events.audio(Array(SPEECH).fill(1)))
+  await glasses.send(events.release())
+  await glasses.advance(300)
+  assert.match(glasses.requests.find(r => r.path.startsWith('/hear')).path, /sure=1/)
+  glasses.shutdown()
+})
+
+test('a tap while a notice covers the plan shows the plan first, and never sends what was hidden', async () => {
+  const glasses = await boot({ route: server({ '/commit': () => ({ json: { stale: PREVIEW({ planId: 'bbbbbbbbbbbb', lens: 'NEW PLAN' }) } }) }) })
+  await glasses.advance(800)
+  await glasses.send(events.tap())
+  await glasses.advance(3200)
+  assert.match(glasses.shown(), /Day changed/)
+  await glasses.send(events.tap())
+  assert.equal(glasses.shown(), 'NEW PLAN', 'the first tap reveals the new plan')
+  await glasses.advance(5000)
+  assert.equal(glasses.commits().length, 1, 'nothing more was sent')
   glasses.shutdown()
 })
