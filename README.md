@@ -15,7 +15,7 @@
 
 You are forty minutes into an interview that is going well, and it will run over. Three candidates are waiting. **Mora on Even G2** turns one spoken phrase into a plan: it moves only the bookings the delay reaches in **Google Calendar**, asks each person on **Telegram**, and leaves one thing on your lens: who still needs you.
 
-**[ Try it on your phone ↗ ](https://moralens.xyz/try)** · **[ Proof ↗ ](https://moralens.xyz/proof)** · **[ Verify in 90 seconds ](#verify-it-yourself-in-90-seconds)** · **[ Run it locally ](#run-it-locally)**
+**[ ▶ Demo video ](https://youtu.be/g-lEr_9h3ug)** · **[ Try it on your phone ↗ ](https://moralens.xyz/try)** · **[ Proof ↗ ](https://moralens.xyz/proof)** · **[ Verify in 90 seconds ](#verify-it-yourself-in-90-seconds)** · **[ Run it locally ](#run-it-locally)**
 
 </div>
 
@@ -23,7 +23,7 @@ You are forty minutes into an interview that is going well, and it will run over
 
 Sam's interview runs over with three candidates waiting. Sam says *"twenty five minutes"*. The lens shows that only Ben and Chloe are reached; Dan, after a gap, is spared and never messaged. One tap, three seconds to stop it, then each phone gets its new time. Chloe asks for another time and picks one herself. The lens ends with one line: who still needs Sam.
 
-Video: link added at submission. Until then, every frame below is a capture from a live run.
+**[▶ Watch the 2-minute demo](https://youtu.be/g-lEr_9h3ug)**. The lens text in the video is Mora's verbatim output, the phone is a real iPhone recording of @MoraDemoBot, and the /proof shots are live captures. Every frame below is a capture from a live run in the Even Hub simulator.
 
 <table>
 <tr>
