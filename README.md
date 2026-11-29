@@ -227,6 +227,6 @@ Built by cassxbt with AI coding assistants (Anthropic's Claude) under human dire
 
 ## License
 
-MIT. Built for **Heads Up: Even Realities Hackathon** (Even Realities × TVM Ventures × Daos Hub), 23–29 Nov 2026 · **Track 04 AI Assistants & Work** · **Best Telegram integration**. **Team:** cassxbt ([@Cassxbt](https://github.com/Cassxbt)).
+MIT. Built for **Heads Up: Even Realities Hackathon** (Even Realities × TVM Ventures × Daos Hub), 23–29 Nov 2026 · **Track 04 AI Assistants & Work** (main) · **Track 01 Messaging & News** (second track: one flow joins Google Calendar and Telegram) · **Best Telegram integration**. **Team:** cassxbt ([@Cassxbt](https://github.com/Cassxbt)).
 
 Everything here was written during the event. The work from 23–25 Nov was first committed on the evening of 25 Nov, in logical steps, which is why the history starts there. Only open-source tooling existed before 23 Nov: the Even Hub SDK and simulator, TypeScript, Vite and esbuild.
